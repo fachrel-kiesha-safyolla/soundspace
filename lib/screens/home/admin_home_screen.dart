@@ -1,0 +1,1176 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../main.dart';
+import '../../services/auth_service.dart';
+import '../../services/data_service.dart';
+
+class AdminHomeScreen extends StatefulWidget {
+  final String identifier;
+
+  const AdminHomeScreen({super.key, required this.identifier});
+
+  @override
+  State<AdminHomeScreen> createState() => _AdminHomeScreenState();
+}
+
+class _AdminHomeScreenState extends State<AdminHomeScreen> {
+  final AuthService _authService = AuthService();
+  final DataService _dataService = DataService();
+
+  int _currentIndex = 0;
+
+  // Form Controllers Pendaftaran / Edit Tempat Usaha
+  final _nameController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _openHoursController = TextEditingController();
+  final _priceRangeController = TextEditingController();
+  final _descriptionController = TextEditingController();
+
+  String _selectedCategory = 'studio'; // 'studio' atau 'toko'
+  bool _isActive = true;
+
+  bool _isSaving = false;
+  String? _editingPlaceId;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = _authService.currentUser;
+    if (user != null) {
+      _dataService.seedInitialBalikpapanData(user.uid);
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _addressController.dispose();
+    _phoneController.dispose();
+    _openHoursController.dispose();
+    _priceRangeController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  void _resetForm() {
+    _editingPlaceId = null;
+    _nameController.clear();
+    _addressController.clear();
+    _phoneController.clear();
+    _openHoursController.clear();
+    _priceRangeController.clear();
+    _descriptionController.clear();
+    _selectedCategory = 'studio';
+    _isActive = true;
+  }
+
+  /// Simpan atau Perbarui Tempat Usaha di Koleksi 'places'
+  Future<void> _savePlace() async {
+    final user = _authService.currentUser;
+    if (user == null) return;
+
+    final name = _nameController.text.trim();
+    final address = _addressController.text.trim();
+    final phone = _phoneController.text.trim();
+    final openHours = _openHoursController.text.trim();
+    final priceRange = _priceRangeController.text.trim();
+    final desc = _descriptionController.text.trim();
+
+    if (name.isEmpty || address.isEmpty || phone.isEmpty) {
+      _showSnackBar('Nama tempat usaha, alamat, dan nomor kontak/WA wajib diisi!');
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      if (_editingPlaceId == null) {
+        // Tambah Tempat Usaha Baru
+        await _dataService.addPlace(
+          ownerId: user.uid,
+          name: name,
+          category: _selectedCategory,
+          address: address,
+          latitude: -1.2653,
+          longitude: 116.8312,
+          phone: phone,
+          openHours: openHours.isEmpty ? '09.00 - 22.00 WITA' : openHours,
+          priceRange: priceRange.isEmpty ? 'Hubungi Pengusaha' : priceRange,
+          description: desc.isEmpty ? 'Fasilitas & peralatan lengkap' : desc,
+          isActive: _isActive,
+        );
+        _showSnackBar('Tempat usaha baru berhasil didaftarkan!', isSuccess: true);
+      } else {
+        // Perbarui Data Tempat Usaha
+        await _dataService.updatePlace(
+          placeId: _editingPlaceId!,
+          name: name,
+          category: _selectedCategory,
+          address: address,
+          latitude: -1.2653,
+          longitude: 116.8312,
+          phone: phone,
+          openHours: openHours.isEmpty ? '09.00 - 22.00 WITA' : openHours,
+          priceRange: priceRange.isEmpty ? 'Hubungi Pengusaha' : priceRange,
+          description: desc.isEmpty ? 'Fasilitas & peralatan lengkap' : desc,
+          isActive: _isActive,
+        );
+        _showSnackBar('Data tempat usaha berhasil diperbarui!', isSuccess: true);
+      }
+
+      _resetForm();
+      setState(() => _currentIndex = 2); // Pindah ke Tab "Tempat Saya"
+    } catch (e) {
+      _showSnackBar('Gagal menyimpan data: $e');
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  /// Isi form untuk mode Edit Tempat Usaha
+  void _startEditPlace(Map<String, dynamic> data) {
+    setState(() {
+      _editingPlaceId = data['id'];
+      _nameController.text = data['name'] ?? '';
+      _selectedCategory = data['category'] ?? 'studio';
+      _addressController.text = data['address'] ?? '';
+      _phoneController.text = data['phone'] ?? '';
+      _openHoursController.text = data['openHours'] ?? '';
+      _priceRangeController.text = data['priceRange'] ?? '';
+      _descriptionController.text = data['description'] ?? '';
+      _isActive = data['isActive'] ?? true;
+      _currentIndex = 1; // Pindah ke Tab Form Edit
+    });
+  }
+
+  void _showSnackBar(String text, {bool isSuccess = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+        backgroundColor: isSuccess ? Colors.green.shade700 : Colors.red.shade700,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  /// Dialog Balas Ulasan Pelanggan
+  void _showReplyDialog(String reviewId, String currentReply, bool isDark) {
+    final replyController = TextEditingController(text: currentReply);
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Balas Ulasan Pelanggan', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
+          content: TextField(
+            controller: replyController,
+            style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: 'Tuliskan balasan Anda sebagai Pengusaha...',
+              hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+              filled: true,
+              fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800),
+              onPressed: () async {
+                final text = replyController.text.trim();
+                await _dataService.addReplyToReview(reviewId: reviewId, replyText: text);
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  _showSnackBar('Balasan ulasan berhasil dikirim!', isSuccess: true);
+                }
+              },
+              child: const Text('KIRIM BALASAN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Dialog Edit Profil Pengusaha (LENGKAP DENGAN GMAIL / EMAIL)
+  void _showEditProfileModal(String currentUsername, String currentEmail, String currentPhone, String currentCity, bool isDark) {
+    final nameEditController = TextEditingController(text: currentUsername);
+    final emailEditController = TextEditingController(text: currentEmail);
+    final phoneEditController = TextEditingController(text: currentPhone);
+    final cityEditController = TextEditingController(text: currentCity.isEmpty ? 'Balikpapan' : currentCity);
+    bool isUpdating = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+                top: 20,
+                left: 20,
+                right: 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Edit Profil Pengusaha', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 18, fontWeight: FontWeight.bold)),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.grey),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: nameEditController,
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Nama Pengusaha / Toko',
+                        prefixIcon: Icon(Icons.person, color: Colors.amber.shade800),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: emailEditController,
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: 'Email / Gmail',
+                        hintText: 'contoh@gmail.com',
+                        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+                        prefixIcon: Icon(Icons.email, color: Colors.amber.shade800),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: phoneEditController,
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Nomor Telepon / WA Usaha',
+                        prefixIcon: Icon(Icons.phone, color: Colors.amber.shade800),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: cityEditController,
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Kota / Wilayah Operasional',
+                        prefixIcon: Icon(Icons.location_city, color: Colors.amber.shade800),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.amber.shade800,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: isUpdating
+                            ? null
+                            : () async {
+                                final user = _authService.currentUser;
+                                if (user == null) return;
+
+                                setModalState(() => isUpdating = true);
+                                try {
+                                  await _authService.updateUserProfile(
+                                    uid: user.uid,
+                                    username: nameEditController.text,
+                                    email: emailEditController.text,
+                                    phoneNumber: phoneEditController.text,
+                                    city: cityEditController.text,
+                                  );
+                                  if (context.mounted) {
+                                    Navigator.pop(context);
+                                    _showSnackBar('Profil Pengusaha berhasil diperbarui!', isSuccess: true);
+                                  }
+                                } catch (e) {
+                                  _showSnackBar('Gagal memperbarui profil: $e');
+                                } finally {
+                                  setModalState(() => isUpdating = false);
+                                }
+                              },
+                        child: isUpdating
+                            ? const CircularProgressIndicator(color: Colors.white)
+                            : const Text('SIMPAN PERUBAHAN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Modal Pantau & Balas Ulasan untuk tempat tertentu
+  void _showReviewsModal(String placeId, String placeName, bool isDark) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.75,
+          maxChildSize: 0.95,
+          minChildSize: 0.4,
+          expand: false,
+          builder: (context, scrollController) {
+            return SingleChildScrollView(
+              controller: scrollController,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: Colors.grey.shade700, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Pantau & Balas Ulasan: $placeName', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text('Sebagai Pengusaha, Anda dapat memberikan balasan tanggapan atas ulasan pelanggan.', style: TextStyle(color: isDark ? Colors.grey : Colors.grey.shade600, fontSize: 12)),
+                  const SizedBox(height: 16),
+
+                  StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                    stream: _dataService.streamReviews(placeId),
+                    builder: (context, snapshot) {
+                      final reviews = snapshot.data?.docs ?? [];
+                      if (reviews.isEmpty) {
+                        return Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7), borderRadius: BorderRadius.circular(12)),
+                          child: const Center(
+                            child: Text('Belum ada ulasan dari pelanggan untuk tempat usaha ini.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                          ),
+                        );
+                      }
+
+                      return Column(
+                        children: reviews.map((doc) {
+                          final rData = doc.data();
+                          final reviewId = doc.id;
+                          final rName = rData['userName'] ?? 'Pelanggan';
+                          final rRating = (rData['rating'] as num?)?.toDouble() ?? 5.0;
+                          final rComment = rData['comment'] ?? '';
+                          final reply = rData['reply'] as String? ?? '';
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7), borderRadius: BorderRadius.circular(14)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(rName, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 14)),
+                                    Row(
+                                      children: List.generate(
+                                        5,
+                                        (index) => Icon(
+                                          index < rRating ? Icons.star_rounded : Icons.star_border_rounded,
+                                          color: Colors.amber,
+                                          size: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (rComment.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Text(rComment, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.grey.shade800, fontSize: 13)),
+                                ],
+                                const SizedBox(height: 10),
+
+                                if (reply.isNotEmpty) ...[
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.amber.shade900.withValues(alpha: isDark ? 0.2 : 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.5)),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(Icons.reply_rounded, size: 14, color: Colors.amber.shade800),
+                                            const SizedBox(width: 4),
+                                            Text('Balasan Anda (Pengusaha):', style: TextStyle(color: Colors.amber.shade800, fontWeight: FontWeight.bold, fontSize: 11)),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(reply, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 12)),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
+
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    style: TextButton.styleFrom(foregroundColor: Colors.amber.shade800),
+                                    icon: const Icon(Icons.reply_rounded, size: 16),
+                                    label: Text(reply.isEmpty ? 'Balas Ulasan' : 'Edit Balasan', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                    onPressed: () => _showReplyDialog(reviewId, reply, isDark),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = _authService.currentUser;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF121218) : const Color(0xFFF4F5FA),
+      appBar: AppBar(
+        backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
+        elevation: 0,
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade900.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.storefront, color: Colors.amber.shade800),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Pengusaha',
+              style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87, fontSize: 18),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(
+              isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+              color: isDark ? Colors.amberAccent : Colors.deepPurple,
+            ),
+            tooltip: isDark ? 'Mode Terang' : 'Mode Gelap',
+            onPressed: () => SoundSpaceApp.toggleTheme(),
+          ),
+          Container(
+            margin: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade900.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.amber.shade700, width: 1),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.location_on, size: 14, color: Colors.amber.shade800),
+                const SizedBox(width: 4),
+                Text('Balikpapan', style: TextStyle(color: Colors.amber.shade800, fontSize: 12, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          )
+        ],
+      ),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [
+          _buildDashboardTab(user, isDark),
+          _buildFormTab(isDark),
+          _buildMyPlacesTab(user, isDark),
+          _buildProfileTab(user, isDark),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: (index) {
+          if (index != 1 && _editingPlaceId != null) {
+            _resetForm();
+          }
+          setState(() => _currentIndex = index);
+        },
+        backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
+        selectedItemColor: Colors.amber.shade800,
+        unselectedItemColor: Colors.grey.shade600,
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Dashboard'),
+          BottomNavigationBarItem(icon: Icon(Icons.add_business_rounded), label: 'Daftar Tempat'),
+          BottomNavigationBarItem(icon: Icon(Icons.store_rounded), label: 'Tempat Saya'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Profil'),
+        ],
+      ),
+    );
+  }
+
+  // TAB 1: DASHBOARD OVERVIEW
+  Widget _buildDashboardTab(User? user, bool isDark) {
+    final ownerId = user?.uid ?? '';
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Banner Welcome Pengusaha
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.amber.shade900, Colors.orange.shade800],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(color: Colors.amber.shade900.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4)),
+              ],
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Colors.white.withValues(alpha: 0.25),
+                  child: const Icon(Icons.storefront, color: Colors.white, size: 28),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Pengusaha SoundSpace', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      Text(
+                        user?.displayName ?? widget.identifier,
+                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text('ID Usaha: ${ownerId.isNotEmpty ? ownerId.substring(0, 8) : "-"}...', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          Text('Aksi Cepat Pendaftaran Tempat Usaha', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionCard(
+                  isDark: isDark,
+                  title: 'Daftar Studio',
+                  subtitle: 'Input Studio Musik',
+                  icon: Icons.surround_sound_rounded,
+                  color: Colors.amber.shade800,
+                  onTap: () {
+                    _resetForm();
+                    setState(() {
+                      _selectedCategory = 'studio';
+                      _currentIndex = 1;
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildActionCard(
+                  isDark: isDark,
+                  title: 'Daftar Toko',
+                  subtitle: 'Input Toko Alat Musik',
+                  icon: Icons.store_rounded,
+                  color: Colors.deepOrangeAccent,
+                  onTap: () {
+                    _resetForm();
+                    setState(() {
+                      _selectedCategory = 'toko';
+                      _currentIndex = 1;
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // Ringkasan Tempat Usaha Milik Saya
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Tempat Usaha Milik Saya', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
+              TextButton(
+                onPressed: () => setState(() => _currentIndex = 2),
+                child: Text('Kelola Semua', style: TextStyle(color: Colors.amber.shade800)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: _dataService.streamPlacesForOwner(ownerId),
+            builder: (context, snapshot) {
+              final docs = snapshot.data?.docs ?? [];
+              if (docs.isEmpty) {
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E28) : Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: const Center(
+                    child: Text('Anda belum memiliki tempat usaha terdaftar. Daftarkan tempat pertama Anda!', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  ),
+                );
+              }
+
+              return Column(
+                children: docs.take(3).map((doc) {
+                  final data = doc.data();
+                  final isStudio = (data['category'] ?? 'studio') == 'studio';
+                  final isActive = data['isActive'] ?? true;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E28) : Colors.white, borderRadius: BorderRadius.circular(12)),
+                    child: Row(
+                      children: [
+                        Icon(isStudio ? Icons.surround_sound : Icons.store, color: isStudio ? Colors.amber.shade800 : Colors.orangeAccent),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(data['name'] ?? '', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold)),
+                              Text(data['address'] ?? '', style: const TextStyle(color: Colors.grey, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isActive ? Colors.green.withValues(alpha: 0.2) : Colors.red.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            isActive ? 'BUKA' : 'TUTUP',
+                            style: TextStyle(color: isActive ? Colors.green : Colors.redAccent, fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // TAB 2: FORM PENDAFTARAN / EDIT TEMPAT
+  Widget _buildFormTab(bool isDark) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                _editingPlaceId == null ? 'Pendaftaran Tempat Usaha Baru' : 'Edit Data Tempat Usaha',
+                style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              if (_editingPlaceId != null)
+                TextButton(
+                  onPressed: () => setState(() => _resetForm()),
+                  child: const Text('Batal Edit', style: TextStyle(color: Colors.redAccent)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('Atur data studio atau toko alat musik Anda agar muncul di pencarian pelanggan Balikpapan', style: TextStyle(color: isDark ? Colors.grey : Colors.grey.shade600, fontSize: 12)),
+          const SizedBox(height: 20),
+
+          // Pilihan Kategori Tempat
+          Text('Kategori:', style: TextStyle(color: Colors.amber.shade800, fontWeight: FontWeight.bold, fontSize: 13)),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected) ? Colors.amber.shade900 : (isDark ? const Color(0xFF1E1E28) : const Color(0xFFEFEFF5)),
+              ),
+              foregroundColor: WidgetStateProperty.all(isDark ? Colors.white : Colors.black87),
+            ),
+            segments: const [
+              ButtonSegment(value: 'studio', label: Text('Studio Musik'), icon: Icon(Icons.surround_sound)),
+              ButtonSegment(value: 'toko', label: Text('Toko Alat Musik'), icon: Icon(Icons.store)),
+            ],
+            selected: {_selectedCategory},
+            onSelectionChanged: (selection) => setState(() => _selectedCategory = selection.first),
+          ),
+          const SizedBox(height: 16),
+
+          _buildFormTextField(_nameController, _selectedCategory == 'studio' ? 'Nama Studio Musik' : 'Nama Toko Alat Musik', 'Contoh: SoundWave Studio Balikpapan', Icons.business, isDark),
+          const SizedBox(height: 14),
+          _buildFormTextField(_addressController, 'Alamat Lengkap (Lokasi)', 'Contoh: Jl. Sudirman Klandasan, Balikpapan', Icons.location_on, isDark),
+          const SizedBox(height: 14),
+          _buildFormTextField(_phoneController, 'Nomor Kontak / WhatsApp', 'Contoh: 081234567890', Icons.phone, isDark),
+          const SizedBox(height: 14),
+          _buildFormTextField(_openHoursController, 'Jam Operasional', 'Contoh: 09.00 - 23.00 WITA', Icons.access_time, isDark),
+          const SizedBox(height: 14),
+          _buildFormTextField(_priceRangeController, _selectedCategory == 'studio' ? 'Harga Sewa / Jam' : 'Kisaran Harga Produk', 'Contoh: Rp 75.000 / Jam atau Rp 500rb - 5jt', Icons.attach_money, isDark),
+          const SizedBox(height: 14),
+          _buildFormTextField(_descriptionController, 'Fasilitas & Deskripsi Tempat', 'Contoh: AC 2PK, Soundproof, Drum Pearl, Amp Marshall', Icons.description, isDark),
+          const SizedBox(height: 16),
+
+          // Sakelar Keaktifan (BUKA / TUTUP)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E28) : Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(_isActive ? Icons.visibility : Icons.visibility_off, color: _isActive ? Colors.green : Colors.redAccent, size: 20),
+                    const SizedBox(width: 8),
+                    Text(_isActive ? 'STATUS USAHA: BUKA' : 'STATUS USAHA: TUTUP', style: TextStyle(color: _isActive ? Colors.green : Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 13)),
+                  ],
+                ),
+                Switch(
+                  value: _isActive,
+                  activeThumbColor: Colors.green,
+                  onChanged: (val) => setState(() => _isActive = val),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.amber.shade800,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              onPressed: _isSaving ? null : _savePlace,
+              child: _isSaving
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : Text(_editingPlaceId == null ? 'SIMPAN & PUBLIKASIKAN TEMPAT' : 'PERBARUI DATA TEMPAT', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // TAB 3: DAFTAR TEMPAT MILIK SAYA
+  Widget _buildMyPlacesTab(User? user, bool isDark) {
+    final ownerId = user?.uid ?? '';
+
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF121218) : const Color(0xFFF4F5FA),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: Colors.amber.shade800,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: const Text('Tambah Tempat Usaha', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        onPressed: () {
+          _resetForm();
+          setState(() => _currentIndex = 1);
+        },
+      ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: _dataService.streamPlacesForOwner(ownerId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator(color: Colors.amberAccent));
+          }
+          final docs = snapshot.data?.docs ?? [];
+          if (docs.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.storefront_outlined, size: 64, color: Colors.grey),
+                  const SizedBox(height: 12),
+                  const Text('Anda belum mendaftarkan tempat usaha.', style: TextStyle(color: Colors.grey)),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800),
+                    onPressed: () {
+                      _resetForm();
+                      setState(() => _currentIndex = 1);
+                    },
+                    child: const Text('Daftarkan Tempat Pertama', style: TextStyle(color: Colors.white)),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: docs.length,
+            itemBuilder: (context, index) {
+              final data = docs[index].data();
+              final id = data['id'] ?? docs[index].id;
+              final name = data['name'] ?? 'Tempat Usaha';
+              final category = data['category'] ?? 'studio';
+              final address = data['address'] ?? 'Balikpapan';
+              final priceRange = data['priceRange'] ?? '-';
+              final phone = data['phone'] ?? '-';
+              final isActive = data['isActive'] ?? true;
+              final ratingAvg = (data['ratingAverage'] as num?)?.toDouble() ?? 0.0;
+              final ratingCount = (data['ratingCount'] as num?)?.toInt() ?? 0;
+
+              final isStudio = category == 'studio';
+
+              return Card(
+                color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+                margin: const EdgeInsets.only(bottom: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header Tempat & Sakelar Status Buka/Tutup
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: isStudio ? Colors.amber.shade900.withValues(alpha: 0.2) : Colors.orange.shade900.withValues(alpha: 0.2),
+                            radius: 22,
+                            child: Icon(isStudio ? Icons.surround_sound : Icons.store, color: isStudio ? Colors.amber.shade800 : Colors.orangeAccent),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(name, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
+                                Text(isStudio ? 'Kategori: Studio Musik' : 'Kategori: Toko Alat Musik', style: TextStyle(color: Colors.amber.shade800, fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            children: [
+                              Text(isActive ? 'BUKA' : 'TUTUP', style: TextStyle(color: isActive ? Colors.green : Colors.redAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+                              Switch(
+                                value: isActive,
+                                activeThumbColor: Colors.green,
+                                onChanged: (val) => _dataService.togglePlaceActive(id, val),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text('Alamat / Lokasi: $address', style: TextStyle(color: isDark ? Colors.grey : Colors.grey.shade700, fontSize: 12)),
+                      Text('Harga: $priceRange', style: TextStyle(color: isDark ? Colors.greenAccent : Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text('Kontak / WA: $phone', style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.grey.shade800, fontSize: 12)),
+                      const SizedBox(height: 12),
+
+                      // Baris Rating & Tombol Aksi
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  ratingCount > 0 ? Icons.star_rounded : Icons.star_border_rounded,
+                                  color: ratingCount > 0 ? Colors.amber.shade800 : Colors.grey,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    ratingCount > 0 ? '$ratingAvg ($ratingCount ulasan)' : 'Belum ada ulasan',
+                                    style: TextStyle(
+                                      color: ratingCount > 0 ? (isDark ? Colors.white : Colors.black87) : Colors.grey,
+                                      fontSize: 12,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.amber.shade800,
+                                  side: BorderSide(color: Colors.amber.shade800),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                icon: const Icon(Icons.rate_review, size: 13),
+                                label: const Text('Pantau Ulasan', style: TextStyle(fontSize: 11)),
+                                onPressed: () => _showReviewsModal(id, name, isDark),
+                              ),
+                              const SizedBox(width: 4),
+                              IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                icon: Icon(Icons.edit_outlined, color: Colors.amber.shade800, size: 22),
+                                tooltip: 'Edit Tempat Usaha',
+                                onPressed: () => _startEditPlace(data),
+                              ),
+                              const SizedBox(width: 8),
+                              IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 22),
+                                tooltip: 'Hapus Tempat Usaha',
+                                onPressed: () => _dataService.deletePlace(id),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  // TAB 4: PROFIL PENGUSAHA
+  Widget _buildProfileTab(User? user, bool isDark) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: user != null ? _authService.streamUserData(user.uid) : null,
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data() ?? {};
+        final name = data['username'] ?? data['name'] ?? user?.displayName ?? widget.identifier;
+        final identifier = data['identifier'] ?? data['email'] ?? user?.email ?? '-';
+        final email = data['email'] ?? user?.email ?? identifier;
+        final phone = data['phoneNumber'] ?? '-';
+        final city = data['city'] ?? 'Balikpapan';
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              const SizedBox(height: 20),
+              CircleAvatar(
+                radius: 46,
+                backgroundColor: Colors.amber.shade900,
+                child: const Icon(Icons.storefront, size: 50, color: Colors.white),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                name,
+                style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                email,
+                style: const TextStyle(color: Colors.grey, fontSize: 14),
+              ),
+              const SizedBox(height: 16),
+
+              // Tombol EDIT PROFIL PENGUSAHA
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.amber.shade800,
+                  side: BorderSide(color: Colors.amber.shade800),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                ),
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: const Text('EDIT PROFIL PENGUSAHA', style: TextStyle(fontWeight: FontWeight.bold)),
+                onPressed: () => _showEditProfileModal(name, email, phone, city, isDark),
+              ),
+              const SizedBox(height: 28),
+
+              Container(
+                decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E28) : Colors.white, borderRadius: BorderRadius.circular(16)),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Icon(Icons.email, color: Colors.amber.shade800),
+                      title: Text('Email / Gmail', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+                      subtitle: Text(email, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                    ),
+                    const Divider(color: Colors.grey, height: 1),
+                    ListTile(
+                      leading: Icon(Icons.storefront, color: Colors.amber.shade800),
+                      title: Text('ID Usaha Pengusaha', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+                      subtitle: Text(user?.uid ?? '-', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                    ),
+                    const Divider(color: Colors.grey, height: 1),
+                    ListTile(
+                      leading: Icon(Icons.location_city, color: Colors.amber.shade800),
+                      title: Text('Wilayah Operasional Usaha', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+                      subtitle: Text('$city, Kalimantan Timur', style: const TextStyle(color: Colors.grey)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 40),
+
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red.shade800,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  icon: const Icon(Icons.logout, color: Colors.white),
+                  label: const Text('KELUAR AKUN PENGUSAHA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  onPressed: () async {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
+                        title: Text('Konfirmasi Keluar', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+                        content: const Text('Apakah Anda yakin ingin keluar dari akun Pengusaha?', style: TextStyle(color: Colors.grey)),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('Keluar', style: TextStyle(color: Colors.white)),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirm == true) {
+                      await _authService.signOut();
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildFormTextField(TextEditingController controller, String label, String hint, IconData icon, bool isDark) {
+    return TextField(
+      controller: controller,
+      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+        labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700, fontSize: 14),
+        prefixIcon: Icon(icon, color: Colors.amber.shade800),
+        filled: true,
+        fillColor: isDark ? const Color(0xFF1E1E28) : const Color(0xFFF2F2F7),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      ),
+    );
+  }
+
+  Widget _buildActionCard({
+    required bool isDark,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 36, color: color),
+              const SizedBox(height: 10),
+              Text(title, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 15)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 11)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

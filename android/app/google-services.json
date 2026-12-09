@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "646006290109",
+    "project_id": "soundspace-27195",
+    "storage_bucket": "soundspace-27195.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:646006290109:android:cce56016d732538a9ae9d4",
+        "android_client_info": {
+          "package_name": "com.soundspace.soundspace"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDXG-l7AVFEmSuOq5Wl9aCm8V22m2Plhr0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
