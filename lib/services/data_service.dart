@@ -15,17 +15,12 @@ class DataService {
         .snapshots();
   }
 
-  /// Stream tempat aktif khusus untuk Pelanggan (Pencarian) - Dimulai kosong jika belum ada yang mendaftarkan
-  Stream<QuerySnapshot<Map<String, dynamic>>> streamActivePlaces({String? category}) {
-    Query<Map<String, dynamic>> query = _firestore
+  /// Stream tempat aktif khusus untuk Pelanggan (Tanpa Multiple Where agar tidak butuh Firestore Composite Index)
+  Stream<QuerySnapshot<Map<String, dynamic>>> streamActivePlaces() {
+    return _firestore
         .collection('places')
-        .where('isActive', isEqualTo: true);
-
-    if (category != null && category.isNotEmpty) {
-      query = query.where('category', isEqualTo: category);
-    }
-
-    return query.snapshots();
+        .where('isActive', isEqualTo: true)
+        .snapshots();
   }
 
   /// Tambah data tempat usaha baru oleh Pengusaha
@@ -183,8 +178,7 @@ class DataService {
     });
   }
 
-  /// Dikosongkan sesuai permintaan agar data studio & toko dimulai kosong
   Future<void> seedInitialBalikpapanData(String systemOwnerId) async {
-    // Dikosongkan agar daftar tempat musik dimulai bersih/kosong
+    // Dikosongkan
   }
 }

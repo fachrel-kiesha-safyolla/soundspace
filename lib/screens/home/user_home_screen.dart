@@ -42,7 +42,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     );
   }
 
-  /// Dialog Edit Profil Pelanggan (LENGKAP DENGAN EMAIL / GMAIL)
+  /// Dialog Edit Profil Pelanggan
   void _showEditProfileModal(String currentUsername, String currentEmail, String currentPhone, String currentCity, bool isDark) {
     final nameEditController = TextEditingController(text: currentUsername);
     final emailEditController = TextEditingController(text: currentEmail);
@@ -347,7 +347,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(name, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 20, fontWeight: FontWeight.bold)),
-                            Text(isStudio ? 'Kategori: Studio Musik' : 'Kategori: Toko Alat Musik', style: TextStyle(color: Colors.amber.shade800, fontSize: 13)),
+                            Text(isStudio ? 'Kategori: Studio Musik' : 'Kategori: Toko Alat Musik', style: TextStyle(color: Colors.deepPurpleAccent, fontSize: 13)),
                           ],
                         ),
                       ),
@@ -363,7 +363,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.location_on, size: 18, color: Colors.amber.shade800),
+                        const Icon(Icons.location_on, size: 18, color: Colors.deepPurpleAccent),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -416,7 +416,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                         const Divider(color: Colors.grey, height: 16),
                         Row(
                           children: [
-                            Icon(Icons.access_time_rounded, size: 16, color: Colors.amber.shade800),
+                            const Icon(Icons.access_time_rounded, size: 16, color: Colors.deepPurpleAccent),
                             const SizedBox(width: 6),
                             Expanded(child: Text('Jam Operasional: $openHours', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
                           ],
@@ -471,8 +471,8 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.amber.shade800,
-                          side: BorderSide(color: Colors.amber.shade800),
+                          foregroundColor: Colors.deepPurpleAccent,
+                          side: const BorderSide(color: Colors.deepPurpleAccent),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         ),
@@ -542,18 +542,18 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                     width: double.infinity,
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
-                                      color: Colors.amber.shade900.withValues(alpha: isDark ? 0.2 : 0.1),
+                                      color: Colors.deepPurple.shade900.withValues(alpha: isDark ? 0.3 : 0.15),
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.5)),
+                                      border: Border.all(color: Colors.deepPurpleAccent.withValues(alpha: 0.5)),
                                     ),
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
-                                            Icon(Icons.reply_rounded, size: 14, color: Colors.amber.shade800),
+                                            const Icon(Icons.reply_rounded, size: 14, color: Colors.deepPurpleAccent),
                                             const SizedBox(width: 4),
-                                            Text('Balasan dari Pengusaha:', style: TextStyle(color: Colors.amber.shade800, fontWeight: FontWeight.bold, fontSize: 11)),
+                                            Text('Balasan dari Pengusaha:', style: TextStyle(color: Colors.deepPurpleAccent, fontWeight: FontWeight.bold, fontSize: 11)),
                                           ],
                                         ),
                                         const SizedBox(height: 4),
@@ -593,7 +593,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Colors.deepPurple.shade600.withValues(alpha: 0.2),
+                color: Colors.deepPurple.shade600.withValues(alpha: 0.25),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.graphic_eq_rounded, color: Colors.deepPurpleAccent),
@@ -773,15 +773,22 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     );
   }
 
-  // TAB UNTUK STUDIO MUSIK DAN TOKO ALAT MUSIK
+  // TAB UNTUK STUDIO MUSIK DAN TOKO ALAT MUSIK (DART FILTERING - ZERO COMPOSITE INDEX)
   Widget _buildPlacesTab(String category, bool isDark) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: _dataService.streamActivePlaces(category: category),
+      stream: _dataService.streamActivePlaces(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(color: Colors.deepPurpleAccent));
         }
         var docs = snapshot.data?.docs ?? [];
+
+        // Filter category di Dart
+        docs = docs.where((doc) {
+          final cat = (doc.data()['category'] ?? '').toString().toLowerCase();
+          return cat == category.toLowerCase();
+        }).toList();
+
         if (_searchQuery.isNotEmpty) {
           docs = docs.where((doc) {
             final name = (doc.data()['name'] ?? '').toString().toLowerCase();
@@ -841,7 +848,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                 ),
                                 Row(
                                   children: [
-                                    Icon(ratingCount > 0 ? Icons.star_rounded : Icons.star_border_rounded, color: ratingCount > 0 ? Colors.amber.shade800 : Colors.grey, size: 16),
+                                    Icon(ratingCount > 0 ? Icons.star_rounded : Icons.star_border_rounded, color: ratingCount > 0 ? Colors.amber : Colors.grey, size: 16),
                                     Text(ratingCount > 0 ? ' $rating ($ratingCount)' : ' -', style: TextStyle(color: ratingCount > 0 ? (isDark ? Colors.white : Colors.black87) : Colors.grey, fontSize: 11)),
                                   ],
                                 ),
@@ -1005,9 +1012,14 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
 
   Widget _buildFeaturedPlacesSection(String category, bool isDark) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: _dataService.streamActivePlaces(category: category),
+      stream: _dataService.streamActivePlaces(),
       builder: (context, snapshot) {
-        final docs = snapshot.data?.docs ?? [];
+        var docs = snapshot.data?.docs ?? [];
+        docs = docs.where((doc) {
+          final cat = (doc.data()['category'] ?? '').toString().toLowerCase();
+          return cat == category.toLowerCase();
+        }).toList();
+
         if (docs.isEmpty) {
           return Text(
             category == 'studio' ? 'Belum ada studio tersimpan.' : 'Belum ada toko tersimpan.',
