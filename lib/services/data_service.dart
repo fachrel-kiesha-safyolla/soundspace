@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 
 class DataService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -16,7 +15,7 @@ class DataService {
         .snapshots();
   }
 
-  /// Stream tempat aktif khusus untuk Pelanggan (Pencarian)
+  /// Stream tempat aktif khusus untuk Pelanggan (Pencarian) - Dimulai kosong jika belum ada yang mendaftarkan
   Stream<QuerySnapshot<Map<String, dynamic>>> streamActivePlaces({String? category}) {
     Query<Map<String, dynamic>> query = _firestore
         .collection('places')
@@ -184,83 +183,8 @@ class DataService {
     });
   }
 
-  // ==========================================
-  // SEED INITIAL BALIKPAPAN PLACES DATA (HANYA SEKALI SEUMUR HIDUP APLIKASI)
-  // ==========================================
-
-  /// Mengisi data sampel Balikpapan hanya sekali menggunakan dokumen metadata 'seeded'
+  /// Dikosongkan sesuai permintaan agar data studio & toko dimulai kosong
   Future<void> seedInitialBalikpapanData(String systemOwnerId) async {
-    try {
-      final seedDoc = await _firestore.collection('metadata').doc('initial_seed').get();
-      if (!seedDoc.exists) {
-        // Sample Studio 1
-        await addPlace(
-          ownerId: systemOwnerId,
-          name: 'SoundWave Studio Balikpapan',
-          category: 'studio',
-          address: 'Jl. Jend. Sudirman No. 88, Klandasan Ilir, Balikpapan Kota',
-          latitude: -1.2653,
-          longitude: 116.8312,
-          phone: '081255443322',
-          openHours: '09.00 - 23.00 WITA',
-          priceRange: 'Rp 75.000 / Jam',
-          description: 'Ruangan Kedap Suara AC 2 PK, Drum Pearl Export, Amp Marshall JVM, Bass Amp Ampeg',
-          isActive: true,
-        );
-
-        // Sample Studio 2
-        await addPlace(
-          ownerId: systemOwnerId,
-          name: 'Harmoni Music Studio',
-          category: 'studio',
-          address: 'Jl. MT Haryono No. 45, Ringroad, Balikpapan Selatan',
-          latitude: -1.2405,
-          longitude: 116.8521,
-          phone: '085288776655',
-          openHours: '10.00 - 22.00 WITA',
-          priceRange: 'Rp 60.000 / Jam',
-          description: 'Sound System Yamaha, Double Pedal Tama, Mic Shure SM58, Gitar Fender Stratocaster',
-          isActive: true,
-        );
-
-        // Sample Toko 1
-        await addPlace(
-          ownerId: systemOwnerId,
-          name: 'Balikpapan Music Center',
-          category: 'toko',
-          address: 'Jl. Ahmad Yani No. 12, Gunungsari Ulu, Balikpapan Tengah',
-          latitude: -1.2588,
-          longitude: 116.8400,
-          phone: '081399887711',
-          openHours: '08.00 - 20.00 WITA',
-          priceRange: 'Rp 500.000 - Rp 15.000.000',
-          description: 'Penjualan Gitar Akustik/Elektrik Yamaha Original, Keyboard Roland, Drum, Senar, & Aksesoris Musik',
-          isActive: true,
-        );
-
-        // Sample Toko 2
-        await addPlace(
-          ownerId: systemOwnerId,
-          name: 'Borneo Sound & Instrument',
-          category: 'toko',
-          address: 'Jl. Soekarno Hatta Km. 3.5, Balikpapan Utara',
-          latitude: -1.2210,
-          longitude: 116.8650,
-          phone: '082144332211',
-          openHours: '09.00 - 21.00 WITA',
-          priceRange: 'Rp 1.000.000 - Rp 25.000.000',
-          description: 'Toko Alat Musik Terlengkap di Balikpapan: Synthesizer Roland, Sound System Profesional, Garansi Resmi',
-          isActive: true,
-        );
-
-        // Tandai bahwa seeding sudah dilakukan agar tidak melakukan re-seed otomatis jika tempat dihapus
-        await _firestore.collection('metadata').doc('initial_seed').set({
-          'seededAt': FieldValue.serverTimestamp(),
-          'status': 'completed',
-        });
-      }
-    } catch (e) {
-      debugPrint('Info seeding places data: $e');
-    }
+    // Dikosongkan agar daftar tempat musik dimulai bersih/kosong
   }
 }

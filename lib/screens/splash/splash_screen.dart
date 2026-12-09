@@ -309,14 +309,14 @@ class _SplashScreenState extends State<SplashScreen>
 
         const SizedBox(height: 20),
 
-        // Card PENGUSAHA (KINI UNGU UNIFIED)
+        // Card PENGUSAHA (KINI WARNA IKUT PELANGGAN / DEEP PURPLE)
         _buildRoleOptionCard(
           isDark: isDark,
           title: 'PENGUSAHA',
           subtitle: 'Untuk Pemilik Studio Musik & Toko Alat Musik',
           icon: Icons.storefront_rounded,
-          color: Colors.purpleAccent,
-          buttonColor: Colors.deepPurple.shade800,
+          color: Colors.deepPurpleAccent,
+          buttonColor: Colors.deepPurple.shade600,
           petunjuk:
               'Kelola tempat usaha sendiri, atur status tampil (buka/tutup), serta pantau & balas ulasan pelanggan.',
           onTap: () => _navigateToAuth('admin'),
