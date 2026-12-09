@@ -5,7 +5,7 @@ class DataService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   // ==========================================
-  // MANAJEMEN KOLEKSI SANGGUP 'places'
+  // MANAJEMEN KOLEKSI 'places'
   // ==========================================
 
   /// Stream tempat (studio / toko) khusus untuk Pengusaha (Admin) yang sedang login
@@ -60,8 +60,8 @@ class DataService {
       'description': description.trim(),
       'imageUrl': imageUrl ?? '',
       'isActive': isActive,
-      'ratingAverage': 0.0, // Kosongkan rating awal
-      'ratingCount': 0,     // Total ulasan awal 0
+      'ratingAverage': 0.0,
+      'ratingCount': 0,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -137,11 +137,10 @@ class DataService {
       'userName': userName.trim().isEmpty ? 'Pelanggan Balikpapan' : userName.trim(),
       'rating': rating,
       'comment': comment.trim(),
-      'reply': '', // Balasan pengusaha awal kosong
+      'reply': '',
       'createdAt': FieldValue.serverTimestamp(),
     });
 
-    // Hitung ulang rating rata-rata tempat
     await _updatePlaceRating(placeId);
   }
 
@@ -186,14 +185,14 @@ class DataService {
   }
 
   // ==========================================
-  // SEED INITIAL BALIKPAPAN PLACES DATA
+  // SEED INITIAL BALIKPAPAN PLACES DATA (HANYA SEKALI SEUMUR HIDUP APLIKASI)
   // ==========================================
 
-  /// Mengisi data sampel Balikpapan jika koleksi 'places' masih kosong
+  /// Mengisi data sampel Balikpapan hanya sekali menggunakan dokumen metadata 'seeded'
   Future<void> seedInitialBalikpapanData(String systemOwnerId) async {
     try {
-      final placesCheck = await _firestore.collection('places').limit(1).get();
-      if (placesCheck.docs.isEmpty) {
+      final seedDoc = await _firestore.collection('metadata').doc('initial_seed').get();
+      if (!seedDoc.exists) {
         // Sample Studio 1
         await addPlace(
           ownerId: systemOwnerId,
@@ -253,6 +252,12 @@ class DataService {
           description: 'Toko Alat Musik Terlengkap di Balikpapan: Synthesizer Roland, Sound System Profesional, Garansi Resmi',
           isActive: true,
         );
+
+        // Tandai bahwa seeding sudah dilakukan agar tidak melakukan re-seed otomatis jika tempat dihapus
+        await _firestore.collection('metadata').doc('initial_seed').set({
+          'seededAt': FieldValue.serverTimestamp(),
+          'status': 'completed',
+        });
       }
     } catch (e) {
       debugPrint('Info seeding places data: $e');

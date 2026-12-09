@@ -167,20 +167,20 @@ class _AuthScreenState extends State<AuthScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.amber.shade900.withValues(alpha: 0.2),
+                      color: Colors.deepPurple.shade900.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.amber.shade700, width: 1),
+                      border: Border.all(color: Colors.deepPurpleAccent, width: 1),
                     ),
-                    child: Row(
+                    child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.location_on,
-                            size: 14, color: Colors.amber.shade700),
-                        const SizedBox(width: 4),
+                            size: 14, color: Colors.deepPurpleAccent),
+                        SizedBox(width: 4),
                         Text(
                           'Khusus Wilayah Balikpapan',
                           style: TextStyle(
-                            color: Colors.amber.shade800,
+                            color: Colors.deepPurpleAccent,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -220,19 +220,15 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   child: Column(
                     children: [
-                      // Header Jenis Akun Terpilih
+                      // Header Jenis Akun Terpilih (KINI UNGU UNIFIED)
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(
-                          color: isPengusaha
-                              ? Colors.amber.shade900.withValues(alpha: 0.2)
-                              : Colors.deepPurple.shade900.withValues(alpha: 0.2),
+                          color: Colors.deepPurple.shade900.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                              color: isPengusaha
-                                  ? Colors.amber.shade700
-                                  : Colors.deepPurpleAccent),
+                              color: Colors.deepPurpleAccent),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -241,17 +237,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                 isPengusaha
                                     ? Icons.storefront
                                     : Icons.person,
-                                color: isPengusaha
-                                    ? Colors.amber.shade800
-                                    : Colors.deepPurple.shade700,
+                                color: Colors.deepPurpleAccent,
                                 size: 20),
                             const SizedBox(width: 8),
                             Text(
                               isPengusaha ? 'AKUN PENGUSAHA' : 'AKUN PELANGGAN',
-                              style: TextStyle(
-                                color: isPengusaha
-                                    ? Colors.amber.shade800
-                                    : Colors.deepPurple.shade700,
+                              style: const TextStyle(
+                                color: Colors.deepPurpleAccent,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
@@ -267,7 +259,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           style: ButtonStyle(
                             backgroundColor: WidgetStateProperty.resolveWith(
                               (states) => states.contains(WidgetState.selected)
-                                  ? Colors.amber.shade800
+                                  ? Colors.deepPurple.shade700
                                   : (isDark
                                       ? const Color(0xFF2A2A38)
                                       : const Color(0xFFEFEFF5)),
@@ -312,13 +304,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                 color: isDark
                                     ? Colors.grey.shade400
                                     : Colors.grey.shade700),
-                            prefixIcon: Icon(
-                              isPengusaha
-                                  ? Icons.storefront
-                                  : Icons.badge_outlined,
-                              color: isPengusaha
-                                  ? Colors.amber.shade800
-                                  : Colors.deepPurpleAccent,
+                            prefixIcon: const Icon(
+                              Icons.badge_outlined,
+                              color: Colors.deepPurpleAccent,
                             ),
                             filled: true,
                             fillColor: isDark
@@ -349,8 +337,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                 color: isDark
                                     ? Colors.grey.shade400
                                     : Colors.grey.shade700),
-                            prefixIcon: Icon(Icons.vpn_key_outlined,
-                                color: Colors.amber.shade800),
+                            prefixIcon: const Icon(Icons.vpn_key_outlined,
+                                color: Colors.deepPurpleAccent),
                             filled: true,
                             fillColor: isDark
                                 ? const Color(0xFF2A2A38)
@@ -433,16 +421,14 @@ class _AuthScreenState extends State<AuthScreen> {
 
                       const SizedBox(height: 24),
 
-                      // Tombol Submit Utama
+                      // Tombol Submit Utama (UNIFIED PURPLE)
                       SizedBox(
                         width: double.infinity,
                         height: 52,
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _submit,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isPengusaha
-                                ? Colors.amber.shade800
-                                : Colors.deepPurple.shade600,
+                            backgroundColor: Colors.deepPurple.shade600,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),

@@ -144,20 +144,20 @@ class _SplashScreenState extends State<SplashScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade900.withValues(alpha: 0.2),
+                  color: Colors.deepPurple.shade900.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.amber.shade700, width: 1),
+                  border: Border.all(color: Colors.deepPurpleAccent, width: 1),
                 ),
-                child: Row(
+                child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.location_on,
-                        size: 14, color: Colors.amber.shade700),
-                    const SizedBox(width: 4),
+                        size: 14, color: Colors.deepPurpleAccent),
+                    SizedBox(width: 4),
                     Text(
                       'Khusus Wilayah Balikpapan',
                       style: TextStyle(
-                        color: Colors.amber.shade800,
+                        color: Colors.deepPurpleAccent,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -309,14 +309,14 @@ class _SplashScreenState extends State<SplashScreen>
 
         const SizedBox(height: 20),
 
-        // Card PENGUSAHA
+        // Card PENGUSAHA (KINI UNGU UNIFIED)
         _buildRoleOptionCard(
           isDark: isDark,
           title: 'PENGUSAHA',
           subtitle: 'Untuk Pemilik Studio Musik & Toko Alat Musik',
           icon: Icons.storefront_rounded,
-          color: isDark ? Colors.amber.shade400 : Colors.amber.shade800,
-          buttonColor: Colors.amber.shade800,
+          color: Colors.purpleAccent,
+          buttonColor: Colors.deepPurple.shade800,
           petunjuk:
               'Kelola tempat usaha sendiri, atur status tampil (buka/tutup), serta pantau & balas ulasan pelanggan.',
           onTap: () => _navigateToAuth('admin'),
