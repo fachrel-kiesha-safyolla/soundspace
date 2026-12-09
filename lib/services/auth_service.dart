@@ -283,13 +283,14 @@ class AuthService {
     }
   }
 
-  /// Perbarui Profil Pengguna / Admin di Firestore & Firebase Auth (Termasuk Email / Gmail)
+  /// Perbarui Profil Pengguna / Pengusaha di Firestore & Firebase Auth (Termasuk Email & Kode Pengusaha)
   Future<void> updateUserProfile({
     required String uid,
     required String username,
     String? email,
     String? phoneNumber,
     String? city,
+    String? adminCode,
   }) async {
     final cleanUsername = username.trim();
     if (cleanUsername.isEmpty) {
@@ -311,7 +312,7 @@ class AuthService {
       }
     }
 
-    await _firestore.collection('users').doc(uid).update({
+    final Map<String, dynamic> updateData = {
       'username': cleanUsername,
       'name': cleanUsername,
       if (cleanEmail != null && cleanEmail.isNotEmpty) ...{
@@ -322,7 +323,16 @@ class AuthService {
       if (phoneNumber != null) 'phoneNumber': phoneNumber.trim(),
       if (city != null) 'city': city.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
-    });
+    };
+
+    if (adminCode != null && adminCode.trim().isNotEmpty) {
+      final cleanCode = adminCode.trim().toLowerCase();
+      updateData['adminCode'] = cleanCode;
+      updateData['identifier'] = cleanCode;
+      updateData['authEmail'] = 'admin_$cleanCode@code.soundspace.app';
+    }
+
+    await _firestore.collection('users').doc(uid).update(updateData);
   }
 
   /// Cek apakah role akun di Firestore cocok dengan tab yang dipilih
@@ -339,7 +349,7 @@ class AuthService {
     if (query.docs.isNotEmpty) {
       final savedRole = query.docs.first.data()['role'] as String?;
       if (savedRole != null && savedRole != expectedRole) {
-        final targetLabel = savedRole == 'admin' ? 'Admin' : 'Pelanggan';
+        final targetLabel = savedRole == 'admin' ? 'Pengusaha' : 'Pelanggan';
         throw AuthException(
           'Akun ini terdaftar sebagai $targetLabel. Silakan masuk melalui tab $targetLabel.',
         );

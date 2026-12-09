@@ -184,7 +184,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               child: const Text('Batal', style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple.shade600),
               onPressed: () async {
                 final text = replyController.text.trim();
                 await _dataService.addReplyToReview(reviewId: reviewId, replyText: text);
@@ -201,12 +201,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     );
   }
 
-  /// Dialog Edit Profil Pengusaha (LENGKAP DENGAN GMAIL / EMAIL)
-  void _showEditProfileModal(String currentUsername, String currentEmail, String currentPhone, String currentCity, bool isDark) {
+  /// Dialog Edit Profil Pengusaha (BISA MENGEDIT NAMA, GMAIL, PHONE, CITY, & KODE PENGUSAHA)
+  void _showEditProfileModal(String currentUsername, String currentEmail, String currentPhone, String currentCity, String currentCode, bool isDark) {
     final nameEditController = TextEditingController(text: currentUsername);
     final emailEditController = TextEditingController(text: currentEmail);
     final phoneEditController = TextEditingController(text: currentPhone);
     final cityEditController = TextEditingController(text: currentCity.isEmpty ? 'Balikpapan' : currentCity);
+    final codeEditController = TextEditingController(text: currentCode);
     bool isUpdating = false;
 
     showModalBottomSheet(
@@ -245,7 +246,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                       decoration: InputDecoration(
                         labelText: 'Nama Pengusaha / Toko',
-                        prefixIcon: Icon(Icons.person, color: Colors.amber.shade800),
+                        prefixIcon: const Icon(Icons.person, color: Colors.deepPurpleAccent),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -260,7 +261,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                         labelText: 'Email / Gmail',
                         hintText: 'contoh@gmail.com',
                         hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
-                        prefixIcon: Icon(Icons.email, color: Colors.amber.shade800),
+                        prefixIcon: const Icon(Icons.email, color: Colors.deepPurpleAccent),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -272,7 +273,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                       decoration: InputDecoration(
                         labelText: 'Nomor Telepon / WA Usaha',
-                        prefixIcon: Icon(Icons.phone, color: Colors.amber.shade800),
+                        prefixIcon: const Icon(Icons.phone, color: Colors.deepPurpleAccent),
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: codeEditController,
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Kode Pengusaha (Admin Code)',
+                        hintText: 'Contoh: admin01 (minimal 6 karakter)',
+                        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                        prefixIcon: const Icon(Icons.vpn_key_rounded, color: Colors.deepPurpleAccent),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -284,7 +299,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                       decoration: InputDecoration(
                         labelText: 'Kota / Wilayah Operasional',
-                        prefixIcon: Icon(Icons.location_city, color: Colors.amber.shade800),
+                        prefixIcon: const Icon(Icons.location_city, color: Colors.deepPurpleAccent),
                         filled: true,
                         fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -296,7 +311,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                       height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.amber.shade800,
+                          backgroundColor: Colors.deepPurple.shade600,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: isUpdating
@@ -313,6 +328,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                                     email: emailEditController.text,
                                     phoneNumber: phoneEditController.text,
                                     city: cityEditController.text,
+                                    adminCode: codeEditController.text,
                                   );
                                   if (context.mounted) {
                                     Navigator.pop(context);
@@ -429,18 +445,18 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                                     width: double.infinity,
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
-                                      color: Colors.amber.shade900.withValues(alpha: isDark ? 0.2 : 0.1),
+                                      color: Colors.deepPurple.shade900.withValues(alpha: isDark ? 0.3 : 0.15),
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.5)),
+                                      border: Border.all(color: Colors.deepPurpleAccent.withValues(alpha: 0.5)),
                                     ),
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
-                                            Icon(Icons.reply_rounded, size: 14, color: Colors.amber.shade800),
+                                            const Icon(Icons.reply_rounded, size: 14, color: Colors.deepPurpleAccent),
                                             const SizedBox(width: 4),
-                                            Text('Balasan Anda (Pengusaha):', style: TextStyle(color: Colors.amber.shade800, fontWeight: FontWeight.bold, fontSize: 11)),
+                                            Text('Balasan Anda (Pengusaha):', style: TextStyle(color: Colors.deepPurpleAccent, fontWeight: FontWeight.bold, fontSize: 11)),
                                           ],
                                         ),
                                         const SizedBox(height: 4),
@@ -454,7 +470,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: TextButton.icon(
-                                    style: TextButton.styleFrom(foregroundColor: Colors.amber.shade800),
+                                    style: TextButton.styleFrom(foregroundColor: Colors.deepPurpleAccent),
                                     icon: const Icon(Icons.reply_rounded, size: 16),
                                     label: Text(reply.isEmpty ? 'Balas Ulasan' : 'Edit Balasan', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                                     onPressed: () => _showReplyDialog(reviewId, reply, isDark),
@@ -491,10 +507,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Colors.amber.shade900.withValues(alpha: 0.2),
+                color: Colors.deepPurple.shade600.withValues(alpha: 0.25),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.storefront, color: Colors.amber.shade800),
+              child: const Icon(Icons.storefront_rounded, color: Colors.deepPurpleAccent),
             ),
             const SizedBox(width: 10),
             Text(
@@ -516,15 +532,15 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             margin: const EdgeInsets.only(right: 12),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.amber.shade900.withValues(alpha: 0.15),
+              color: Colors.deepPurple.shade900.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.amber.shade700, width: 1),
+              border: Border.all(color: Colors.deepPurpleAccent, width: 1),
             ),
-            child: Row(
+            child: const Row(
               children: [
-                Icon(Icons.location_on, size: 14, color: Colors.amber.shade800),
-                const SizedBox(width: 4),
-                Text('Balikpapan', style: TextStyle(color: Colors.amber.shade800, fontSize: 12, fontWeight: FontWeight.bold)),
+                Icon(Icons.location_on, size: 14, color: Colors.deepPurpleAccent),
+                SizedBox(width: 4),
+                Text('Balikpapan', style: TextStyle(color: Colors.deepPurpleAccent, fontSize: 12, fontWeight: FontWeight.bold)),
               ],
             ),
           )
@@ -548,7 +564,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           setState(() => _currentIndex = index);
         },
         backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
-        selectedItemColor: Colors.amber.shade800,
+        selectedItemColor: Colors.deepPurpleAccent,
         unselectedItemColor: Colors.grey.shade600,
         type: BottomNavigationBarType.fixed,
         items: const [
@@ -575,13 +591,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Colors.amber.shade900, Colors.orange.shade800],
+                colors: [Colors.deepPurple.shade800, Colors.indigo.shade900],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
-                BoxShadow(color: Colors.amber.shade900.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4)),
+                BoxShadow(color: Colors.deepPurple.shade900.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4)),
               ],
             ),
             child: Row(
@@ -624,7 +640,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   title: 'Daftar Studio',
                   subtitle: 'Input Studio Musik',
                   icon: Icons.surround_sound_rounded,
-                  color: Colors.amber.shade800,
+                  color: Colors.deepPurpleAccent,
                   onTap: () {
                     _resetForm();
                     setState(() {
@@ -641,7 +657,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   title: 'Daftar Toko',
                   subtitle: 'Input Toko Alat Musik',
                   icon: Icons.store_rounded,
-                  color: Colors.deepOrangeAccent,
+                  color: Colors.purpleAccent,
                   onTap: () {
                     _resetForm();
                     setState(() {
@@ -662,7 +678,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               Text('Tempat Usaha Milik Saya', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
               TextButton(
                 onPressed: () => setState(() => _currentIndex = 2),
-                child: Text('Kelola Semua', style: TextStyle(color: Colors.amber.shade800)),
+                child: const Text('Kelola Semua', style: TextStyle(color: Colors.deepPurpleAccent)),
               ),
             ],
           ),
@@ -694,7 +710,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                     decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E28) : Colors.white, borderRadius: BorderRadius.circular(12)),
                     child: Row(
                       children: [
-                        Icon(isStudio ? Icons.surround_sound : Icons.store, color: isStudio ? Colors.amber.shade800 : Colors.orangeAccent),
+                        Icon(isStudio ? Icons.surround_sound : Icons.store, color: Colors.deepPurpleAccent),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -754,12 +770,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           const SizedBox(height: 20),
 
           // Pilihan Kategori Tempat
-          Text('Kategori:', style: TextStyle(color: Colors.amber.shade800, fontWeight: FontWeight.bold, fontSize: 13)),
+          const Text('Kategori:', style: TextStyle(color: Colors.deepPurpleAccent, fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
           SegmentedButton<String>(
             style: ButtonStyle(
               backgroundColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.selected) ? Colors.amber.shade900 : (isDark ? const Color(0xFF1E1E28) : const Color(0xFFEFEFF5)),
+                (states) => states.contains(WidgetState.selected) ? Colors.deepPurple.shade700 : (isDark ? const Color(0xFF1E1E28) : const Color(0xFFEFEFF5)),
               ),
               foregroundColor: WidgetStateProperty.all(isDark ? Colors.white : Colors.black87),
             ),
@@ -814,7 +830,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             height: 50,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.amber.shade800,
+                backgroundColor: Colors.deepPurple.shade600,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
               onPressed: _isSaving ? null : _savePlace,
@@ -835,7 +851,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF121218) : const Color(0xFFF4F5FA),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Colors.amber.shade800,
+        backgroundColor: Colors.deepPurple.shade600,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text('Tambah Tempat Usaha', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         onPressed: () {
@@ -847,7 +863,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         stream: _dataService.streamPlacesForOwner(ownerId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: Colors.amberAccent));
+            return const Center(child: CircularProgressIndicator(color: Colors.deepPurpleAccent));
           }
           final docs = snapshot.data?.docs ?? [];
           if (docs.isEmpty) {
@@ -860,7 +876,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   const Text('Anda belum mendaftarkan tempat usaha.', style: TextStyle(color: Colors.grey)),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800),
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple.shade600),
                     onPressed: () {
                       _resetForm();
                       setState(() => _currentIndex = 1);
@@ -903,9 +919,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           CircleAvatar(
-                            backgroundColor: isStudio ? Colors.amber.shade900.withValues(alpha: 0.2) : Colors.orange.shade900.withValues(alpha: 0.2),
+                            backgroundColor: Colors.deepPurple.shade800.withValues(alpha: 0.25),
                             radius: 22,
-                            child: Icon(isStudio ? Icons.surround_sound : Icons.store, color: isStudio ? Colors.amber.shade800 : Colors.orangeAccent),
+                            child: Icon(isStudio ? Icons.surround_sound : Icons.store, color: Colors.deepPurpleAccent),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -913,7 +929,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(name, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 16)),
-                                Text(isStudio ? 'Kategori: Studio Musik' : 'Kategori: Toko Alat Musik', style: TextStyle(color: Colors.amber.shade800, fontSize: 12)),
+                                Text(isStudio ? 'Kategori: Studio Musik' : 'Kategori: Toko Alat Musik', style: const TextStyle(color: Colors.deepPurpleAccent, fontSize: 12)),
                               ],
                             ),
                           ),
@@ -944,7 +960,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                               children: [
                                 Icon(
                                   ratingCount > 0 ? Icons.star_rounded : Icons.star_border_rounded,
-                                  color: ratingCount > 0 ? Colors.amber.shade800 : Colors.grey,
+                                  color: ratingCount > 0 ? Colors.amber : Colors.grey,
                                   size: 18,
                                 ),
                                 const SizedBox(width: 4),
@@ -968,8 +984,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                             children: [
                               OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.amber.shade800,
-                                  side: BorderSide(color: Colors.amber.shade800),
+                                  foregroundColor: Colors.deepPurpleAccent,
+                                  side: const BorderSide(color: Colors.deepPurpleAccent),
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                   minimumSize: Size.zero,
                                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -982,7 +998,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                               IconButton(
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
-                                icon: Icon(Icons.edit_outlined, color: Colors.amber.shade800, size: 22),
+                                icon: const Icon(Icons.edit_outlined, color: Colors.deepPurpleAccent, size: 22),
                                 tooltip: 'Edit Tempat Usaha',
                                 onPressed: () => _startEditPlace(data),
                               ),
@@ -1020,6 +1036,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         final email = data['email'] ?? user?.email ?? identifier;
         final phone = data['phoneNumber'] ?? '-';
         final city = data['city'] ?? 'Balikpapan';
+        final adminCode = data['adminCode'] as String? ?? (data['loginType'] == 'code' ? identifier : '-');
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -1028,7 +1045,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               const SizedBox(height: 20),
               CircleAvatar(
                 radius: 46,
-                backgroundColor: Colors.amber.shade900,
+                backgroundColor: Colors.deepPurple.shade700,
                 child: const Icon(Icons.storefront, size: 50, color: Colors.white),
               ),
               const SizedBox(height: 16),
@@ -1046,14 +1063,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               // Tombol EDIT PROFIL PENGUSAHA
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.amber.shade800,
-                  side: BorderSide(color: Colors.amber.shade800),
+                  foregroundColor: Colors.deepPurpleAccent,
+                  side: const BorderSide(color: Colors.deepPurpleAccent),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 ),
                 icon: const Icon(Icons.edit_rounded, size: 18),
                 label: const Text('EDIT PROFIL PENGUSAHA', style: TextStyle(fontWeight: FontWeight.bold)),
-                onPressed: () => _showEditProfileModal(name, email, phone, city, isDark),
+                onPressed: () => _showEditProfileModal(name, email, phone, city, adminCode, isDark),
               ),
               const SizedBox(height: 28),
 
@@ -1062,19 +1079,25 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 child: Column(
                   children: [
                     ListTile(
-                      leading: Icon(Icons.email, color: Colors.amber.shade800),
+                      leading: const Icon(Icons.email, color: Colors.deepPurpleAccent),
                       title: Text('Email / Gmail', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
                       subtitle: Text(email, style: const TextStyle(color: Colors.grey, fontSize: 13)),
                     ),
                     const Divider(color: Colors.grey, height: 1),
                     ListTile(
-                      leading: Icon(Icons.storefront, color: Colors.amber.shade800),
+                      leading: const Icon(Icons.vpn_key_rounded, color: Colors.deepPurpleAccent),
+                      title: Text('Kode Pengusaha (Admin Code)', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+                      subtitle: Text(adminCode.isEmpty ? '-' : adminCode, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                    ),
+                    const Divider(color: Colors.grey, height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.storefront, color: Colors.deepPurpleAccent),
                       title: Text('ID Usaha Pengusaha', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
                       subtitle: Text(user?.uid ?? '-', style: const TextStyle(color: Colors.grey, fontSize: 12)),
                     ),
                     const Divider(color: Colors.grey, height: 1),
                     ListTile(
-                      leading: Icon(Icons.location_city, color: Colors.amber.shade800),
+                      leading: const Icon(Icons.location_city, color: Colors.deepPurpleAccent),
                       title: Text('Wilayah Operasional Usaha', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
                       subtitle: Text('$city, Kalimantan Timur', style: const TextStyle(color: Colors.grey)),
                     ),
@@ -1132,7 +1155,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         hintText: hint,
         hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
         labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700, fontSize: 14),
-        prefixIcon: Icon(icon, color: Colors.amber.shade800),
+        prefixIcon: Icon(icon, color: Colors.deepPurpleAccent),
         filled: true,
         fillColor: isDark ? const Color(0xFF1E1E28) : const Color(0xFFF2F2F7),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),

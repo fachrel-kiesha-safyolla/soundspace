@@ -5,33 +5,34 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- SoundSpace Outer Circular Ring -->
+    <!-- Purple Circle in the center (from photo) -->
     <path
-        android:fillColor="#7C4DFF"
-        android:pathData="M54,20 C72.78,20 88,35.22 88,54 C88,72.78 72.78,88 54,88 C35.22,88 20,72.78 20,54 C20,35.22 35.22,20 54,20 Z M54,26 C38.54,26 26,38.54 26,54 C26,69.46 38.54,82 54,82 C69.46,82 82,69.46 82,54 C82,38.54 69.46,26 54,26 Z" />
+        android:fillColor="#5338D5"
+        android:pathData="M54,16 C74.98,16 92,33.02 92,54 C92,74.98 74.98,92 54,92 C33.02,92 16,74.98 16,54 C16,33.02 33.02,16 54,16 Z" />
 
-    <!-- Bar 1 (Short Left - Amber) -->
+    <!-- Center White 5 Soundwave Equalizer Bars (from photo) -->
+    <!-- Bar 1 (Far Left - Short) -->
     <path
-        android:fillColor="#FFC107"
-        android:pathData="M36,44 L36,64 C36,65.66 37.34,67 39,67 C40.66,67 42,65.66 42,64 L42,44 C42,42.34 40.66,41 39,41 C37.34,41 36,42.34 36,44 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,48 C29.34,48 28,49.34 28,51 L28,57 C28,58.66 29.34,60 31,60 C32.66,60 34,58.66 34,57 L34,51 C34,49.34 32.66,48 31,48 Z" />
 
-    <!-- Bar 2 (Tall Left - Violet) -->
+    <!-- Bar 2 (Mid Left - Medium) -->
     <path
-        android:fillColor="#B388FF"
-        android:pathData="M45,35 L45,73 C45,74.66 46.34,76 48,76 C49.66,76 51,74.66 51,73 L51,35 C51,33.34 49.66,32 48,32 C46.34,32 45,33.34 45,35 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,40 C40.34,40 39,41.34 39,43 L39,65 C39,66.66 40.34,68 42,68 C43.66,68 45,66.66 45,65 L45,43 C45,41.34 43.66,40 42,40 Z" />
 
-    <!-- Bar 3 (Center Main Peak - Bright Purple) -->
+    <!-- Bar 3 (Center - Tallest) -->
     <path
-        android:fillColor="#7C4DFF"
-        android:pathData="M54,29 L54,79 C54,80.66 55.34,82 57,82 C58.66,82 60,80.66 60,79 L60,29 C60,27.34 58.66,26 57,26 C55.34,26 54,27.34 54,29 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 C52.34,30 51,31.34 51,33 L51,75 C51,76.66 52.34,78 54,78 C55.66,78 57,76.66 57,75 L57,33 C57,31.34 55.66,30 54,30 Z" />
 
-    <!-- Bar 4 (Tall Right - Pink/Magenta) -->
+    <!-- Bar 4 (Mid Right - Medium) -->
     <path
-        android:fillColor="#FF4081"
-        android:pathData="M63,38 L63,70 C63,71.66 64.34,73 66,73 C67.66,73 69,71.66 69,70 L69,38 C69,36.34 67.66,35 66,35 C64.34,35 63,36.34 63,38 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,40 C64.34,40 63,41.34 63,43 L63,65 C63,66.66 64.34,68 66,68 C67.66,68 69,66.66 69,65 L69,43 C69,41.34 67.66,40 66,40 Z" />
 
-    <!-- Bar 5 (Short Right - Amber) -->
+    <!-- Bar 5 (Far Right - Short) -->
     <path
-        android:fillColor="#FFC107"
-        android:pathData="M72,46 L72,62 C72,63.66 73.34,65 75,65 C76.66,65 78,63.66 78,62 L78,46 C78,44.34 76.66,43 75,43 C73.34,43 72,44.34 72,46 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M77,48 C75.34,48 74,49.34 74,51 L74,57 C74,58.66 75.34,60 77,60 C78.66,60 80,58.66 80,57 L80,51 C80,49.34 78.66,48 77,48 Z" />
 </vector>
