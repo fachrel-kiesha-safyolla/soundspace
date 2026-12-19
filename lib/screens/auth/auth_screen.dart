@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../main.dart';
 import '../../services/auth_service.dart';
 
@@ -97,13 +98,17 @@ class _AuthScreenState extends State<AuthScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121218) : const Color(0xFFF4F5FA),
+      backgroundColor: isDark
+          ? const Color(0xFF121218)
+          : const Color(0xFFF4F5FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded,
-              color: isDark ? Colors.white : Colors.black87),
+          icon: Icon(
+            Icons.arrow_back_rounded,
+            color: isDark ? Colors.white : Colors.black87,
+          ),
           onPressed: () => Navigator.maybePop(context),
         ),
         actions: [
@@ -164,18 +169,26 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 6),
                 Center(
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.deepPurple.shade900.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.deepPurpleAccent, width: 1),
+                      border: Border.all(
+                        color: Colors.deepPurpleAccent,
+                        width: 1,
+                      ),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.location_on,
-                            size: 14, color: Colors.deepPurpleAccent),
+                        Icon(
+                          Icons.location_on,
+                          size: 14,
+                          color: Colors.deepPurpleAccent,
+                        ),
                         SizedBox(width: 4),
                         Text(
                           'Khusus Wilayah Balikpapan',
@@ -196,8 +209,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       : 'Daftar Akun ${isPengusaha ? "Pengusaha" : "Pelanggan"}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                      color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                      fontSize: 13),
+                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    fontSize: 13,
+                  ),
                 ),
                 const SizedBox(height: 20),
 
@@ -208,7 +222,10 @@ class _AuthScreenState extends State<AuthScreen> {
                     color: isDark ? const Color(0xFF1E1E28) : Colors.white,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                        color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
+                      color: isDark
+                          ? Colors.grey.shade800
+                          : Colors.grey.shade300,
+                    ),
                     boxShadow: [
                       if (!isDark)
                         BoxShadow(
@@ -223,22 +240,24 @@ class _AuthScreenState extends State<AuthScreen> {
                       // Header Jenis Akun Terpilih (KINI UNGU UNIFIED)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
-                          color: Colors.deepPurple.shade900.withValues(alpha: 0.2),
+                          color: Colors.deepPurple.shade900.withValues(
+                            alpha: 0.2,
+                          ),
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                              color: Colors.deepPurpleAccent),
+                          border: Border.all(color: Colors.deepPurpleAccent),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                                isPengusaha
-                                    ? Icons.storefront
-                                    : Icons.person,
-                                color: Colors.deepPurpleAccent,
-                                size: 20),
+                              isPengusaha ? Icons.storefront : Icons.person,
+                              color: Colors.deepPurpleAccent,
+                              size: 20,
+                            ),
                             const SizedBox(width: 8),
                             Text(
                               isPengusaha ? 'AKUN PENGUSAHA' : 'AKUN PELANGGAN',
@@ -261,11 +280,12 @@ class _AuthScreenState extends State<AuthScreen> {
                               (states) => states.contains(WidgetState.selected)
                                   ? Colors.deepPurple.shade700
                                   : (isDark
-                                      ? const Color(0xFF2A2A38)
-                                      : const Color(0xFFEFEFF5)),
+                                        ? const Color(0xFF2A2A38)
+                                        : const Color(0xFFEFEFF5)),
                             ),
                             foregroundColor: WidgetStateProperty.all(
-                                isDark ? Colors.white : Colors.black87),
+                              isDark ? Colors.white : Colors.black87,
+                            ),
                           ),
                           segments: const [
                             ButtonSegment(
@@ -290,20 +310,22 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextField(
                           controller: _usernameController,
                           style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87),
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                           textInputAction: TextInputAction.next,
                           decoration: InputDecoration(
                             labelText: isPengusaha
                                 ? 'Nama Pengusaha / Toko'
                                 : 'Nama Pengguna (Username)',
                             hintText: isPengusaha
-                                ? 'Contoh: Pemilik Studio Balikpapan'
+                                ? 'Contoh: Pemilik usaha di Balikpapan'
                                 : 'Contoh: andi_balikpapan',
                             hintStyle: TextStyle(color: Colors.grey.shade500),
                             labelStyle: TextStyle(
-                                color: isDark
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade700),
+                              color: isDark
+                                  ? Colors.grey.shade400
+                                  : Colors.grey.shade700,
+                            ),
                             prefixIcon: const Icon(
                               Icons.badge_outlined,
                               color: Colors.deepPurpleAccent,
@@ -326,7 +348,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextField(
                           controller: _codeController,
                           style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87),
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                           textInputAction: TextInputAction.done,
                           onSubmitted: (_) => _isLoading ? null : _submit(),
                           decoration: InputDecoration(
@@ -334,11 +357,14 @@ class _AuthScreenState extends State<AuthScreen> {
                             hintText: 'Contoh: admin01 (minimal 6 karakter)',
                             hintStyle: TextStyle(color: Colors.grey.shade500),
                             labelStyle: TextStyle(
-                                color: isDark
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade700),
-                            prefixIcon: const Icon(Icons.vpn_key_outlined,
-                                color: Colors.deepPurpleAccent),
+                              color: isDark
+                                  ? Colors.grey.shade400
+                                  : Colors.grey.shade700,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.vpn_key_outlined,
+                              color: Colors.deepPurpleAccent,
+                            ),
                             filled: true,
                             fillColor: isDark
                                 ? const Color(0xFF2A2A38)
@@ -354,7 +380,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextField(
                           controller: _identifierController,
                           style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87),
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                           decoration: InputDecoration(
@@ -362,12 +389,14 @@ class _AuthScreenState extends State<AuthScreen> {
                             hintText: 'contoh@gmail.com atau 08123456789',
                             hintStyle: TextStyle(color: Colors.grey.shade500),
                             labelStyle: TextStyle(
-                                color: isDark
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade700),
+                              color: isDark
+                                  ? Colors.grey.shade400
+                                  : Colors.grey.shade700,
+                            ),
                             prefixIcon: const Icon(
-                                Icons.alternate_email_rounded,
-                                color: Colors.deepPurpleAccent),
+                              Icons.alternate_email_rounded,
+                              color: Colors.deepPurpleAccent,
+                            ),
                             filled: true,
                             fillColor: isDark
                                 ? const Color(0xFF2A2A38)
@@ -383,18 +412,22 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextField(
                           controller: _passwordController,
                           style: TextStyle(
-                              color: isDark ? Colors.white : Colors.black87),
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
                           obscureText: _obscurePassword,
                           textInputAction: TextInputAction.done,
                           onSubmitted: (_) => _isLoading ? null : _submit(),
                           decoration: InputDecoration(
                             labelText: 'Password',
                             labelStyle: TextStyle(
-                                color: isDark
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade700),
-                            prefixIcon: const Icon(Icons.lock_outline,
-                                color: Colors.deepPurpleAccent),
+                              color: isDark
+                                  ? Colors.grey.shade400
+                                  : Colors.grey.shade700,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.lock_outline,
+                              color: Colors.deepPurpleAccent,
+                            ),
                             filled: true,
                             fillColor: isDark
                                 ? const Color(0xFF2A2A38)
@@ -412,7 +445,8 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               onPressed: () {
                                 setState(
-                                    () => _obscurePassword = !_obscurePassword);
+                                  () => _obscurePassword = !_obscurePassword,
+                                );
                               },
                             ),
                           ),

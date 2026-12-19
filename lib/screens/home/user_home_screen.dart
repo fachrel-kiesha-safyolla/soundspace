@@ -5,6 +5,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../main.dart';
 import '../../services/auth_service.dart';
 import '../../services/data_service.dart';
+import '../../services/location_service.dart';
+import '../../utils/business_category.dart';
+import '../../utils/business_image.dart';
 
 class UserHomeScreen extends StatefulWidget {
   final String identifier;
@@ -18,43 +21,89 @@ class UserHomeScreen extends StatefulWidget {
 class _UserHomeScreenState extends State<UserHomeScreen> {
   final AuthService _authService = AuthService();
   final DataService _dataService = DataService();
+  final LocationService _locationService = LocationService();
 
   int _currentIndex = 0;
   String _searchQuery = '';
-
-  @override
-  void initState() {
-    super.initState();
-    final user = _authService.currentUser;
-    if (user != null) {
-      _dataService.seedInitialBalikpapanData(user.uid);
-    }
-  }
+  String _selectedCategoryFilter = 'all';
+  Position? _userPosition;
+  bool _isGettingLocation = false;
 
   void _showSnackBar(String text, {bool isSuccess = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(text),
-        backgroundColor: isSuccess ? Colors.green.shade700 : Colors.red.shade700,
+        backgroundColor: isSuccess
+            ? Colors.green.shade700
+            : Colors.red.shade700,
         behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
+  Future<void> _toggleNearbySort() async {
+    if (_userPosition != null) {
+      setState(() => _userPosition = null);
+      return;
+    }
+
+    setState(() => _isGettingLocation = true);
+    try {
+      final position = await _locationService.getCurrentPosition();
+      if (!mounted) return;
+      setState(() => _userPosition = position);
+      _showSnackBar(
+        'Lokasi aktif. Usaha diurutkan dari yang terdekat.',
+        isSuccess: true,
+      );
+    } on LocationAccessException catch (error) {
+      _showSnackBar(error.message);
+    } catch (error) {
+      _showSnackBar('Gagal mendapatkan lokasi HP: $error');
+    } finally {
+      if (mounted) setState(() => _isGettingLocation = false);
+    }
+  }
+
+  double? _distanceToPlace(Map<String, dynamic> data) {
+    final latitude = data['latitude'];
+    final longitude = data['longitude'];
+    final userPosition = _userPosition;
+    if (userPosition == null || latitude is! num || longitude is! num) {
+      return null;
+    }
+    return _locationService.calculateDistanceInKm(
+      userLat: userPosition.latitude,
+      userLng: userPosition.longitude,
+      targetLat: latitude.toDouble(),
+      targetLng: longitude.toDouble(),
+    );
+  }
+
   /// Dialog Edit Profil Pelanggan
-  void _showEditProfileModal(String currentUsername, String currentEmail, String currentPhone, String currentCity, bool isDark) {
+  void _showEditProfileModal(
+    String currentUsername,
+    String currentEmail,
+    String currentPhone,
+    String currentCity,
+    bool isDark,
+  ) {
     final nameEditController = TextEditingController(text: currentUsername);
     final emailEditController = TextEditingController(text: currentEmail);
     final phoneEditController = TextEditingController(text: currentPhone);
-    final cityEditController = TextEditingController(text: currentCity.isEmpty ? 'Balikpapan' : currentCity);
+    final cityEditController = TextEditingController(
+      text: currentCity.isEmpty ? 'Balikpapan' : currentCity,
+    );
     bool isUpdating = false;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
@@ -73,7 +122,14 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Edit Profil Pelanggan', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text(
+                          'Edit Profil Pelanggan',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         IconButton(
                           icon: const Icon(Icons.close, color: Colors.grey),
                           onPressed: () => Navigator.pop(context),
@@ -83,52 +139,95 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     const SizedBox(height: 16),
                     TextField(
                       controller: nameEditController,
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                       decoration: InputDecoration(
                         labelText: 'Nama Pengguna (Username)',
-                        prefixIcon: const Icon(Icons.person, color: Colors.deepPurpleAccent),
+                        prefixIcon: const Icon(
+                          Icons.person,
+                          color: Colors.deepPurpleAccent,
+                        ),
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        fillColor: isDark
+                            ? const Color(0xFF2A2A38)
+                            : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: emailEditController,
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
                         labelText: 'Email / Gmail',
                         hintText: 'contoh@gmail.com',
-                        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
-                        prefixIcon: const Icon(Icons.email, color: Colors.deepPurpleAccent),
+                        hintStyle: TextStyle(
+                          color: Colors.grey.shade500,
+                          fontSize: 13,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.email,
+                          color: Colors.deepPurpleAccent,
+                        ),
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        fillColor: isDark
+                            ? const Color(0xFF2A2A38)
+                            : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: phoneEditController,
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                       decoration: InputDecoration(
                         labelText: 'Nomor Telepon / WA',
-                        prefixIcon: const Icon(Icons.phone, color: Colors.deepPurpleAccent),
+                        prefixIcon: const Icon(
+                          Icons.phone,
+                          color: Colors.deepPurpleAccent,
+                        ),
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        fillColor: isDark
+                            ? const Color(0xFF2A2A38)
+                            : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: cityEditController,
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                       decoration: InputDecoration(
                         labelText: 'Kota / Wilayah Tempat Tinggal',
-                        prefixIcon: const Icon(Icons.location_city, color: Colors.deepPurpleAccent),
+                        prefixIcon: const Icon(
+                          Icons.location_city,
+                          color: Colors.deepPurpleAccent,
+                        ),
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        fillColor: isDark
+                            ? const Color(0xFF2A2A38)
+                            : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -138,7 +237,9 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.deepPurple.shade600,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                         onPressed: isUpdating
                             ? null
@@ -157,7 +258,10 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                   );
                                   if (context.mounted) {
                                     Navigator.pop(context);
-                                    _showSnackBar('Profil Pelanggan berhasil diperbarui!', isSuccess: true);
+                                    _showSnackBar(
+                                      'Profil Pelanggan berhasil diperbarui!',
+                                      isSuccess: true,
+                                    );
                                   }
                                 } catch (e) {
                                   _showSnackBar('Gagal memperbarui profil: $e');
@@ -166,8 +270,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                 }
                               },
                         child: isUpdating
-                            ? const CircularProgressIndicator(color: Colors.white)
-                            : const Text('SIMPAN PERUBAHAN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            ? const CircularProgressIndicator(
+                                color: Colors.white,
+                              )
+                            : const Text(
+                                'SIMPAN PERUBAHAN',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -192,13 +304,19 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
               titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
               contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               title: Text(
                 'Beri Ulasan: $placeName',
-                style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -206,7 +324,10 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Pilih Penilaian Bintang:', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                    const Text(
+                      'Pilih Penilaian Bintang:',
+                      style: TextStyle(color: Colors.grey, fontSize: 13),
+                    ),
                     const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -218,7 +339,9 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                             padding: const EdgeInsets.all(2),
                             constraints: const BoxConstraints(),
                             icon: Icon(
-                              starValue <= selectedRating ? Icons.star_rounded : Icons.star_border_rounded,
+                              starValue <= selectedRating
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
                               color: Colors.amber,
                               size: 30,
                             ),
@@ -234,15 +357,26 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     const SizedBox(height: 8),
                     TextField(
                       controller: commentController,
-                      style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 13),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 13,
+                      ),
                       maxLines: 2,
                       decoration: InputDecoration(
                         hintText: 'Tuliskan ulasan atau pengalaman Anda...',
-                        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                        hintStyle: TextStyle(
+                          color: Colors.grey.shade500,
+                          fontSize: 12,
+                        ),
                         contentPadding: const EdgeInsets.all(10),
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        fillColor: isDark
+                            ? const Color(0xFF2A2A38)
+                            : const Color(0xFFF2F2F7),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                   ],
@@ -251,12 +385,17 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+                  child: const Text(
+                    'Batal',
+                    style: TextStyle(color: Colors.grey),
+                  ),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.deepPurple.shade600,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   onPressed: () async {
                     final user = _authService.currentUser;
@@ -275,13 +414,21 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Terima kasih! Ulasan berhasil dikirim.'),
+                          content: Text(
+                            'Terima kasih! Ulasan berhasil dikirim.',
+                          ),
                           backgroundColor: Colors.green,
                         ),
                       );
                     }
                   },
-                  child: const Text('KIRIM ULASAN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'KIRIM ULASAN',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ],
             );
@@ -301,15 +448,20 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     final openHours = data['openHours'] ?? '09.00 - 22.00 WITA';
     final priceRange = data['priceRange'] ?? '-';
     final description = data['description'] ?? '-';
+    final imageData = (data['imageBase64'] ?? '').toString();
+    final imageUrl = (data['imageUrl'] ?? '').toString();
     final ratingAvg = (data['ratingAverage'] as num?)?.toDouble() ?? 0.0;
     final ratingCount = (data['ratingCount'] as num?)?.toInt() ?? 0;
-    final isStudio = category == 'studio';
+    final categoryLabel = displayBusinessCategory(category);
+    final categoryIcon = businessCategoryIcon(category);
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (context) {
         return DraggableScrollableSheet(
           initialChildSize: 0.82,
@@ -327,10 +479,24 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     child: Container(
                       width: 40,
                       height: 4,
-                      decoration: BoxDecoration(color: Colors.grey.shade700, borderRadius: BorderRadius.circular(2)),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade700,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
+
+                  if (imageUrl.isNotEmpty) ...[
+                    _buildPlaceImage(
+                      imageData,
+                      imageUrl: imageUrl,
+                      width: double.infinity,
+                      height: 190,
+                      fallbackIcon: categoryIcon,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   // NAMA TEMPAT
                   Row(
@@ -338,16 +504,33 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     children: [
                       CircleAvatar(
                         radius: 28,
-                        backgroundColor: isStudio ? Colors.deepPurple.shade700 : Colors.orange.shade800,
-                        child: Icon(isStudio ? Icons.surround_sound : Icons.store, color: Colors.white, size: 30),
+                        backgroundColor: Colors.deepPurple.shade700,
+                        child: Icon(
+                          categoryIcon,
+                          color: Colors.white,
+                          size: 30,
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(name, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 20, fontWeight: FontWeight.bold)),
-                            Text(isStudio ? 'Kategori: Studio Musik' : 'Kategori: Toko Alat Musik', style: TextStyle(color: Colors.deepPurpleAccent, fontSize: 13)),
+                            Text(
+                              name,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              'Kategori: $categoryLabel',
+                              style: TextStyle(
+                                color: Colors.deepPurpleAccent,
+                                fontSize: 13,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -359,19 +542,41 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF2A2A38)
+                          : const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on, size: 18, color: Colors.deepPurpleAccent),
+                        const Icon(
+                          Icons.location_on,
+                          size: 18,
+                          color: Colors.deepPurpleAccent,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Lokasi / Alamat Lengkap:', style: TextStyle(color: Colors.grey, fontSize: 11, fontWeight: FontWeight.bold)),
+                              const Text(
+                                'Lokasi / Alamat Lengkap:',
+                                style: TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               const SizedBox(height: 2),
-                              Text(address, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 13)),
+                              Text(
+                                address,
+                                style: TextStyle(
+                                  color: isDark ? Colors.white : Colors.black87,
+                                  fontSize: 13,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -383,7 +588,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                   // HARGA & JAM OPERASIONAL
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7), borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF2A2A38)
+                          : const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -395,9 +605,26 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Harga / Tarik Sewa:', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                                  const Text(
+                                    'Harga / Tarik Sewa:',
+                                    style: TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 11,
+                                    ),
+                                  ),
                                   const SizedBox(height: 2),
-                                  Text(priceRange, style: TextStyle(color: isDark ? Colors.greenAccent : Colors.green.shade700, fontSize: 15, fontWeight: FontWeight.bold), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  Text(
+                                    priceRange,
+                                    style: TextStyle(
+                                      color: isDark
+                                          ? Colors.greenAccent
+                                          : Colors.green.shade700,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ],
                               ),
                             ),
@@ -405,10 +632,35 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(ratingCount > 0 ? Icons.star_rounded : Icons.star_border_rounded, color: ratingCount > 0 ? Colors.amber : Colors.grey, size: 22),
+                                Icon(
+                                  ratingCount > 0
+                                      ? Icons.star_rounded
+                                      : Icons.star_border_rounded,
+                                  color: ratingCount > 0
+                                      ? Colors.amber
+                                      : Colors.grey,
+                                  size: 22,
+                                ),
                                 const SizedBox(width: 4),
-                                Text(ratingCount > 0 ? '$ratingAvg' : '-', style: TextStyle(color: ratingCount > 0 ? (isDark ? Colors.white : Colors.black87) : Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
-                                Text(' ($ratingCount ulasan)', style: TextStyle(color: Colors.grey.shade600, fontSize: 11)),
+                                Text(
+                                  ratingCount > 0 ? '$ratingAvg' : '-',
+                                  style: TextStyle(
+                                    color: ratingCount > 0
+                                        ? (isDark
+                                              ? Colors.white
+                                              : Colors.black87)
+                                        : Colors.grey,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  ' ($ratingCount ulasan)',
+                                  style: TextStyle(
+                                    color: Colors.grey.shade600,
+                                    fontSize: 11,
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -416,9 +668,23 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                         const Divider(color: Colors.grey, height: 16),
                         Row(
                           children: [
-                            const Icon(Icons.access_time_rounded, size: 16, color: Colors.deepPurpleAccent),
+                            const Icon(
+                              Icons.access_time_rounded,
+                              size: 16,
+                              color: Colors.deepPurpleAccent,
+                            ),
                             const SizedBox(width: 6),
-                            Expanded(child: Text('Jam Operasional: $openHours', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            Expanded(
+                              child: Text(
+                                'Jam Operasional: $openHours',
+                                style: TextStyle(
+                                  color: isDark ? Colors.white : Colors.black87,
+                                  fontSize: 12,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -427,13 +693,34 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                   const SizedBox(height: 16),
 
                   // FASILITAS / DESKRIPSI
-                  Text('Fasilitas & Deskripsi Tempat:', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 15)),
+                  Text(
+                    'Fasilitas & Deskripsi Tempat:',
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7), borderRadius: BorderRadius.circular(12)),
-                    child: Text(description.isEmpty ? '-' : description, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.grey.shade800, fontSize: 13, height: 1.3)),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF2A2A38)
+                          : const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      description.isEmpty ? '-' : description,
+                      style: TextStyle(
+                        color: isDark
+                            ? Colors.grey.shade300
+                            : Colors.grey.shade800,
+                        fontSize: 13,
+                        height: 1.3,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 14),
 
@@ -441,7 +728,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF2A2A38)
+                          : const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Row(
                       children: [
                         const Icon(Icons.phone, size: 18, color: Colors.green),
@@ -449,8 +741,23 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Kontak / WhatsApp Pengusaha:', style: TextStyle(color: Colors.grey, fontSize: 11)),
-                            Text(phone, style: TextStyle(color: isDark ? Colors.greenAccent : Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 14)),
+                            const Text(
+                              'Kontak / WhatsApp Pengusaha:',
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 11,
+                              ),
+                            ),
+                            Text(
+                              phone,
+                              style: TextStyle(
+                                color: isDark
+                                    ? Colors.greenAccent
+                                    : Colors.green.shade700,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -466,18 +773,37 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text('Penilaian & Ulasan Pelanggan', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        child: Text(
+                          'Penilaian & Ulasan Pelanggan',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.deepPurpleAccent,
-                          side: const BorderSide(color: Colors.deepPurpleAccent),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          side: const BorderSide(
+                            color: Colors.deepPurpleAccent,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                         ),
                         icon: const Icon(Icons.rate_review, size: 14),
-                        label: const Text('Beri Ulasan', style: TextStyle(fontSize: 12)),
+                        label: const Text(
+                          'Beri Ulasan',
+                          style: TextStyle(fontSize: 12),
+                        ),
                         onPressed: () => _showAddReviewDialog(id, name, isDark),
                       ),
                     ],
@@ -492,9 +818,20 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       if (reviews.isEmpty) {
                         return Container(
                           padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7), borderRadius: BorderRadius.circular(12)),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF2A2A38)
+                                : const Color(0xFFF2F2F7),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           child: const Center(
-                            child: Text('Belum ada ulasan. Jadilah yang pertama memberi ulasan!', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                            child: Text(
+                              'Belum ada ulasan. Jadilah yang pertama memberi ulasan!',
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
                         );
                       }
@@ -503,26 +840,44 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                         children: reviews.map((rDoc) {
                           final rData = rDoc.data();
                           final rName = rData['userName'] ?? 'Pelanggan';
-                          final rRating = (rData['rating'] as num?)?.toDouble() ?? 5.0;
+                          final rRating =
+                              (rData['rating'] as num?)?.toDouble() ?? 5.0;
                           final rComment = rData['comment'] ?? '';
                           final reply = rData['reply'] as String? ?? '';
 
                           return Container(
                             margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A38) : const Color(0xFFF2F2F7), borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF2A2A38)
+                                  : const Color(0xFFF2F2F7),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(rName, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 13)),
+                                    Text(
+                                      rName,
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black87,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                                     Row(
                                       children: List.generate(
                                         5,
                                         (starIdx) => Icon(
-                                          starIdx < rRating ? Icons.star_rounded : Icons.star_border_rounded,
+                                          starIdx < rRating
+                                              ? Icons.star_rounded
+                                              : Icons.star_border_rounded,
                                           color: Colors.amber,
                                           size: 14,
                                         ),
@@ -532,7 +887,15 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                 ),
                                 if (rComment.isNotEmpty) ...[
                                   const SizedBox(height: 6),
-                                  Text(rComment, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.grey.shade800, fontSize: 12)),
+                                  Text(
+                                    rComment,
+                                    style: TextStyle(
+                                      color: isDark
+                                          ? Colors.grey.shade300
+                                          : Colors.grey.shade800,
+                                      fontSize: 12,
+                                    ),
+                                  ),
                                 ],
 
                                 // Tampilan Balasan dari Pengusaha jika ada
@@ -542,22 +905,48 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                     width: double.infinity,
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
-                                      color: Colors.deepPurple.shade900.withValues(alpha: isDark ? 0.3 : 0.15),
+                                      color: Colors.deepPurple.shade900
+                                          .withValues(
+                                            alpha: isDark ? 0.3 : 0.15,
+                                          ),
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: Colors.deepPurpleAccent.withValues(alpha: 0.5)),
+                                      border: Border.all(
+                                        color: Colors.deepPurpleAccent
+                                            .withValues(alpha: 0.5),
+                                      ),
                                     ),
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
-                                            const Icon(Icons.reply_rounded, size: 14, color: Colors.deepPurpleAccent),
+                                            const Icon(
+                                              Icons.reply_rounded,
+                                              size: 14,
+                                              color: Colors.deepPurpleAccent,
+                                            ),
                                             const SizedBox(width: 4),
-                                            Text('Balasan dari Pengusaha:', style: TextStyle(color: Colors.deepPurpleAccent, fontWeight: FontWeight.bold, fontSize: 11)),
+                                            Text(
+                                              'Balasan dari Pengusaha:',
+                                              style: TextStyle(
+                                                color: Colors.deepPurpleAccent,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 11,
+                                              ),
+                                            ),
                                           ],
                                         ),
                                         const SizedBox(height: 4),
-                                        Text(reply, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 12)),
+                                        Text(
+                                          reply,
+                                          style: TextStyle(
+                                            color: isDark
+                                                ? Colors.white
+                                                : Colors.black87,
+                                            fontSize: 12,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -584,7 +973,9 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121218) : const Color(0xFFF4F5FA),
+      backgroundColor: isDark
+          ? const Color(0xFF121218)
+          : const Color(0xFFF4F5FA),
       appBar: AppBar(
         backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
         elevation: 0,
@@ -596,10 +987,20 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 color: Colors.deepPurple.shade600.withValues(alpha: 0.25),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.graphic_eq_rounded, color: Colors.deepPurpleAccent),
+              child: const Icon(
+                Icons.graphic_eq_rounded,
+                color: Colors.deepPurpleAccent,
+              ),
             ),
             const SizedBox(width: 8),
-            Text('SoundSpace', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87, fontSize: 18)),
+            Text(
+              'SoundSpace',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
+                fontSize: 18,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -621,20 +1022,30 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             ),
             child: const Row(
               children: [
-                Icon(Icons.location_on, size: 14, color: Colors.deepPurpleAccent),
+                Icon(
+                  Icons.location_on,
+                  size: 14,
+                  color: Colors.deepPurpleAccent,
+                ),
                 SizedBox(width: 5),
-                Text('Balikpapan', style: TextStyle(color: Colors.deepPurpleAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                Text(
+                  'Balikpapan',
+                  style: TextStyle(
+                    color: Colors.deepPurpleAccent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
-          )
+          ),
         ],
       ),
       body: IndexedStack(
         index: _currentIndex,
         children: [
           _buildDashboardTab(user, isDark),
-          _buildPlacesTab('studio', isDark),
-          _buildPlacesTab('toko', isDark),
+          _buildPlacesTab(isDark),
           _buildProfileTab(user, isDark),
         ],
       ),
@@ -646,10 +1057,18 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
         unselectedItemColor: Colors.grey.shade600,
         type: BottomNavigationBarType.fixed,
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Dashboard'),
-          BottomNavigationBarItem(icon: Icon(Icons.surround_sound_rounded), label: 'Studio Musik'),
-          BottomNavigationBarItem(icon: Icon(Icons.store_rounded), label: 'Toko Alat'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Profil Saya'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_rounded),
+            label: 'Dashboard',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.storefront_rounded),
+            label: 'Semua Usaha',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_rounded),
+            label: 'Profil Saya',
+          ),
         ],
       ),
     );
@@ -667,19 +1086,30 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             stream: user != null ? _authService.streamUserData(user.uid) : null,
             builder: (context, snapshot) {
               final data = snapshot.data?.data() ?? {};
-              final name = data['username'] ?? data['name'] ?? user?.displayName ?? widget.identifier;
+              final name =
+                  data['username'] ??
+                  data['name'] ??
+                  user?.displayName ??
+                  widget.identifier;
 
               return Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Colors.deepPurple.shade800, Colors.indigo.shade900],
+                    colors: [
+                      Colors.deepPurple.shade800,
+                      Colors.indigo.shade900,
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
-                    BoxShadow(color: Colors.deepPurple.shade900.withValues(alpha: 0.4), blurRadius: 10, offset: const Offset(0, 4)),
+                    BoxShadow(
+                      color: Colors.deepPurple.shade900.withValues(alpha: 0.4),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
                   ],
                 ),
                 child: Row(
@@ -687,26 +1117,50 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                     CircleAvatar(
                       radius: 26,
                       backgroundColor: Colors.white.withValues(alpha: 0.2),
-                      child: const Icon(Icons.person, color: Colors.white, size: 28),
+                      child: const Icon(
+                        Icons.person,
+                        color: Colors.white,
+                        size: 28,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Halo Pelanggan, Selamat Datang!', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                          const Text(
+                            'Halo Pelanggan, Selamat Datang!',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
                           Text(
                             name,
-                            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                           const Row(
                             children: [
-                              Icon(Icons.location_on, size: 12, color: Colors.greenAccent),
+                              Icon(
+                                Icons.location_on,
+                                size: 12,
+                                color: Colors.greenAccent,
+                              ),
                               SizedBox(width: 4),
-                              Text('Wilayah: Balikpapan, Kaltim', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                              Text(
+                                'Wilayah: Balikpapan, Kaltim',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                ),
+                              ),
                             ],
                           ),
                         ],
@@ -722,153 +1176,386 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           // Search Bar
           TextField(
             style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-            onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
+            onChanged: (val) =>
+                setState(() => _searchQuery = val.toLowerCase()),
             decoration: InputDecoration(
-              hintText: 'Cari studio musik atau toko alat musik di Balikpapan...',
+              hintText: 'Cari nama usaha, kategori, atau alamat...',
               hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
-              prefixIcon: const Icon(Icons.search, color: Colors.deepPurpleAccent),
+              prefixIcon: const Icon(
+                Icons.search,
+                color: Colors.deepPurpleAccent,
+              ),
               filled: true,
               fillColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
           const SizedBox(height: 24),
 
-          // Menu Pilihan Cepat
-          Row(
-            children: [
-              Expanded(
-                child: _buildCategoryCard(
-                  isDark: isDark,
-                  title: 'Studio Musik',
-                  icon: Icons.surround_sound_rounded,
-                  color: Colors.deepPurpleAccent,
-                  onTap: () => setState(() => _currentIndex = 1),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildCategoryCard(
-                  isDark: isDark,
-                  title: 'Toko Alat Musik',
-                  icon: Icons.store_rounded,
-                  color: Colors.orangeAccent,
-                  onTap: () => setState(() => _currentIndex = 2),
-                ),
-              ),
-            ],
+          _buildCategoryCard(
+            isDark: isDark,
+            title: 'Jelajahi Semua Usaha',
+            icon: Icons.storefront_rounded,
+            color: Colors.deepPurpleAccent,
+            onTap: () => setState(() => _currentIndex = 1),
           ),
           const SizedBox(height: 24),
 
-          Text('Studio Musik Rekomendasi di Balikpapan', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
+          Text(
+            'Usaha di Balikpapan',
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 12),
-          _buildFeaturedPlacesSection('studio', isDark),
-
-          const SizedBox(height: 24),
-          Text('Toko Alat Musik di Balikpapan', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          _buildFeaturedPlacesSection('toko', isDark),
+          _buildFeaturedPlacesSection(isDark),
         ],
       ),
     );
   }
 
-  // TAB UNTUK STUDIO MUSIK DAN TOKO ALAT MUSIK (DART FILTERING - ZERO COMPOSITE INDEX)
-  Widget _buildPlacesTab(String category, bool isDark) {
+  // Filter kategori di sisi klien agar tidak memerlukan composite index Firestore.
+  Widget _buildPlacesTab(bool isDark) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: _dataService.streamActivePlaces(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: Colors.deepPurpleAccent));
+          return const Center(
+            child: CircularProgressIndicator(color: Colors.deepPurpleAccent),
+          );
         }
-        var docs = snapshot.data?.docs ?? [];
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text(
+              'Gagal memuat daftar usaha.',
+              style: TextStyle(color: Colors.grey),
+            ),
+          );
+        }
+        final allDocs = snapshot.data?.docs ?? [];
+        final categories =
+            allDocs
+                .map((doc) => displayBusinessCategory(doc.data()['category']))
+                .where((category) => category != 'Usaha')
+                .toSet()
+                .toList()
+              ..sort();
 
-        // Filter category di Dart
-        docs = docs.where((doc) {
-          final cat = (doc.data()['category'] ?? '').toString().toLowerCase();
-          return cat == category.toLowerCase();
+        var docs = allDocs.where((doc) {
+          final category = displayBusinessCategory(doc.data()['category'])
+              .toLowerCase();
+          return _selectedCategoryFilter == 'all' ||
+              category == _selectedCategoryFilter.toLowerCase();
         }).toList();
 
         if (_searchQuery.isNotEmpty) {
           docs = docs.where((doc) {
-            final name = (doc.data()['name'] ?? '').toString().toLowerCase();
-            final address = (doc.data()['address'] ?? '').toString().toLowerCase();
-            return name.contains(_searchQuery) || address.contains(_searchQuery);
+            final data = doc.data();
+            final name = (data['name'] ?? '').toString().toLowerCase();
+            final category = displayBusinessCategory(data['category'])
+                .toLowerCase();
+            final address = (data['address'] ?? '').toString().toLowerCase();
+            final description = (data['description'] ?? '')
+                .toString()
+                .toLowerCase();
+            return name.contains(_searchQuery) ||
+                category.contains(_searchQuery) ||
+                address.contains(_searchQuery) ||
+                description.contains(_searchQuery);
           }).toList();
         }
-
-        if (docs.isEmpty) {
-          return Center(
-            child: Text(
-              category == 'studio' ? 'Studio Musik tidak ditemukan' : 'Toko Alat Musik tidak ditemukan',
-              style: const TextStyle(color: Colors.grey),
-            ),
-          );
+        if (_userPosition != null) {
+          docs.sort((first, second) {
+            final firstDistance =
+                _distanceToPlace(first.data()) ?? double.infinity;
+            final secondDistance =
+                _distanceToPlace(second.data()) ?? double.infinity;
+            return firstDistance.compareTo(secondDistance);
+          });
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: docs.length,
-          itemBuilder: (context, index) {
-            final data = docs[index].data();
-            final name = data['name'] ?? 'Tempat Usaha';
-            final address = data['address'] ?? 'Balikpapan';
-            final priceRange = data['priceRange'] ?? '-';
-            final rating = (data['ratingAverage'] as num?)?.toDouble() ?? 0.0;
-            final ratingCount = (data['ratingCount'] as num?)?.toInt() ?? 0;
-            final isStudio = category == 'studio';
-
-            return Card(
-              color: isDark ? const Color(0xFF1E1E28) : Colors.white,
-              margin: const EdgeInsets.only(bottom: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: InkWell(
-                onTap: () => _showDetailModal(data, isDark),
-                borderRadius: BorderRadius.circular(16),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CircleAvatar(
-                        radius: 26,
-                        backgroundColor: isStudio ? Colors.deepPurple.shade800 : Colors.orange.shade800,
-                        child: Icon(isStudio ? Icons.surround_sound : Icons.store, color: Colors.white, size: 28),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(name, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                ),
-                                Row(
-                                  children: [
-                                    Icon(ratingCount > 0 ? Icons.star_rounded : Icons.star_border_rounded, color: ratingCount > 0 ? Colors.amber : Colors.grey, size: 16),
-                                    Text(ratingCount > 0 ? ' $rating ($ratingCount)' : ' -', style: TextStyle(color: ratingCount > 0 ? (isDark ? Colors.white : Colors.black87) : Colors.grey, fontSize: 11)),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(address, style: const TextStyle(color: Colors.grey, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-                            const SizedBox(height: 6),
-                            Text(priceRange, style: TextStyle(color: isDark ? Colors.greenAccent : Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+        return Column(
+          children: [
+            SizedBox(
+              height: 58,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
+                children: [
+                  _buildCategoryFilterChip('all', 'Semua'),
+                  ...categories.map(
+                    (category) => _buildCategoryFilterChip(category, category),
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _userPosition == null
+                          ? 'Aktifkan lokasi untuk melihat usaha terdekat.'
+                          : 'Diurutkan dari lokasi HP Anda.',
+                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _isGettingLocation ? null : _toggleNearbySort,
+                    icon: _isGettingLocation
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            _userPosition == null
+                                ? Icons.my_location_rounded
+                                : Icons.sort_rounded,
+                          ),
+                    label: Text(
+                      _userPosition == null ? 'Terdekat' : 'Urutan biasa',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: docs.isEmpty
+                  ? Center(
+                      child: Text(
+                        allDocs.isEmpty
+                            ? 'Belum ada usaha yang ditampilkan.'
+                            : 'Usaha tidak ditemukan.',
+                        style: const TextStyle(color: Colors.grey),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: docs.length,
+                      itemBuilder: (context, index) {
+                        final data = docs[index].data();
+                        final name = data['name'] ?? 'Tempat Usaha';
+                        final category = data['category'];
+                        final imageData = (data['imageBase64'] ?? '')
+                            .toString();
+                        final imageUrl = (data['imageUrl'] ?? '').toString();
+                        final address = data['address'] ?? 'Balikpapan';
+                        final priceRange = data['priceRange'] ?? '-';
+                        final rating =
+                            (data['ratingAverage'] as num?)?.toDouble() ?? 0.0;
+                        final ratingCount =
+                            (data['ratingCount'] as num?)?.toInt() ?? 0;
+                        final distance = _distanceToPlace(data);
+
+                        return Card(
+                          color: isDark
+                              ? const Color(0xFF1E1E28)
+                              : Colors.white,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: InkWell(
+                            onTap: () => _showDetailModal(data, isDark),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildPlaceImage(
+                                    imageData,
+                                    imageUrl: imageUrl,
+                                    width: 64,
+                                    height: 64,
+                                    fallbackIcon: businessCategoryIcon(
+                                      category,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                name,
+                                                style: TextStyle(
+                                                  color: isDark
+                                                      ? Colors.white
+                                                      : Colors.black87,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            Row(
+                                              children: [
+                                                Icon(
+                                                  ratingCount > 0
+                                                      ? Icons.star_rounded
+                                                      : Icons
+                                                            .star_border_rounded,
+                                                  color: ratingCount > 0
+                                                      ? Colors.amber
+                                                      : Colors.grey,
+                                                  size: 16,
+                                                ),
+                                                Text(
+                                                  ratingCount > 0
+                                                      ? ' $rating ($ratingCount)'
+                                                      : ' -',
+                                                  style: TextStyle(
+                                                    color: ratingCount > 0
+                                                        ? (isDark
+                                                              ? Colors.white
+                                                              : Colors.black87)
+                                                        : Colors.grey,
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          displayBusinessCategory(category),
+                                          style: const TextStyle(
+                                            color: Colors.deepPurpleAccent,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                        if (_userPosition != null) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            distance == null
+                                                ? 'Lokasi usaha belum tersedia'
+                                                : '${distance.toStringAsFixed(1)} km dari Anda',
+                                            style: const TextStyle(
+                                              color: Colors.grey,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          address,
+                                          style: const TextStyle(
+                                            color: Colors.grey,
+                                            fontSize: 12,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          priceRange,
+                                          style: TextStyle(
+                                            color: isDark
+                                                ? Colors.greenAccent
+                                                : Colors.green.shade700,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
         );
       },
+    );
+  }
+
+  Widget _buildCategoryFilterChip(String value, String label) {
+    final isSelected =
+        _selectedCategoryFilter.toLowerCase() == value.toLowerCase();
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: isSelected,
+        onSelected: (_) => setState(() => _selectedCategoryFilter = value),
+        selectedColor: Colors.deepPurple.shade700,
+        labelStyle: TextStyle(
+          color: isSelected ? Colors.white : Colors.deepPurpleAccent,
+        ),
+        side: BorderSide(
+          color: isSelected
+              ? Colors.deepPurple.shade700
+              : Colors.deepPurpleAccent,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceImage(
+    String? imageData, {
+    String? imageUrl,
+    required double width,
+    required double height,
+    required IconData fallbackIcon,
+  }) {
+    final bytes = decodeBusinessImage(imageData);
+    final url = imageUrl?.trim() ?? '';
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: bytes != null
+            ? Image.memory(
+                bytes,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    _buildPlaceImagePlaceholder(fallbackIcon, height),
+              )
+            : url.isEmpty
+            ? _buildPlaceImagePlaceholder(fallbackIcon, height)
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    _buildPlaceImagePlaceholder(fallbackIcon, height),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceImagePlaceholder(IconData icon, double height) {
+    return Container(
+      color: Colors.deepPurple.shade800,
+      child: Center(
+        child: Icon(icon, color: Colors.white, size: height > 100 ? 48 : 28),
+      ),
     );
   }
 
@@ -878,8 +1565,13 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
       stream: user != null ? _authService.streamUserData(user.uid) : null,
       builder: (context, snapshot) {
         final data = snapshot.data?.data() ?? {};
-        final name = data['username'] ?? data['name'] ?? user?.displayName ?? widget.identifier;
-        final identifier = data['identifier'] ?? data['email'] ?? user?.email ?? '-';
+        final name =
+            data['username'] ??
+            data['name'] ??
+            user?.displayName ??
+            widget.identifier;
+        final identifier =
+            data['identifier'] ?? data['email'] ?? user?.email ?? '-';
         final email = data['email'] ?? user?.email ?? identifier;
         final phone = data['phoneNumber'] ?? '-';
         final city = data['city'] ?? 'Balikpapan';
@@ -895,9 +1587,19 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 child: const Icon(Icons.person, size: 50, color: Colors.white),
               ),
               const SizedBox(height: 16),
-              Text(name, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 22, fontWeight: FontWeight.bold)),
+              Text(
+                name,
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(email, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+              Text(
+                email,
+                style: const TextStyle(color: Colors.grey, fontSize: 14),
+              ),
               const SizedBox(height: 16),
 
               // Tombol EDIT PROFIL PELANGGAN
@@ -905,35 +1607,78 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.deepPurpleAccent,
                   side: const BorderSide(color: Colors.deepPurpleAccent),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
                 ),
                 icon: const Icon(Icons.edit_rounded, size: 18),
-                label: const Text('EDIT PROFIL PELANGGAN', style: TextStyle(fontWeight: FontWeight.bold)),
-                onPressed: () => _showEditProfileModal(name, email, phone, city, isDark),
+                label: const Text(
+                  'EDIT PROFIL PELANGGAN',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                onPressed: () =>
+                    _showEditProfileModal(name, email, phone, city, isDark),
               ),
               const SizedBox(height: 28),
 
               Container(
-                decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E28) : Colors.white, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.email, color: Colors.deepPurpleAccent),
-                      title: Text('Email / Gmail', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
-                      subtitle: Text(email, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                      leading: const Icon(
+                        Icons.email,
+                        color: Colors.deepPurpleAccent,
+                      ),
+                      title: Text(
+                        'Email / Gmail',
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      subtitle: Text(
+                        email,
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                     const Divider(color: Colors.grey, height: 1),
                     ListTile(
-                      leading: const Icon(Icons.location_on, color: Colors.deepPurpleAccent),
-                      title: Text('Kota Tempat Tinggal', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
-                      subtitle: Text('$city, Kalimantan Timur', style: const TextStyle(color: Colors.grey)),
+                      leading: const Icon(
+                        Icons.location_on,
+                        color: Colors.deepPurpleAccent,
+                      ),
+                      title: Text(
+                        'Kota Tempat Tinggal',
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '$city, Kalimantan Timur',
+                        style: const TextStyle(color: Colors.grey),
+                      ),
                     ),
                     const Divider(color: Colors.grey, height: 1),
                     const ListTile(
                       leading: Icon(Icons.star_rate, color: Colors.amber),
-                      title: Text('Status Pelanggan', style: TextStyle(color: Colors.white)),
-                      subtitle: Text('Aktif & Dapat Memberi Penilaian / Ulasan', style: TextStyle(color: Colors.grey)),
+                      title: Text(
+                        'Status Pelanggan',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      subtitle: Text(
+                        'Aktif & Dapat Memberi Penilaian / Ulasan',
+                        style: TextStyle(color: Colors.grey),
+                      ),
                     ),
                   ],
                 ),
@@ -946,23 +1691,49 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red.shade800,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                   icon: const Icon(Icons.logout, color: Colors.white),
-                  label: const Text('KELUAR AKUN PELANGGAN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  label: const Text(
+                    'KELUAR AKUN PELANGGAN',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   onPressed: () async {
                     final confirm = await showDialog<bool>(
                       context: context,
                       builder: (context) => AlertDialog(
-                        backgroundColor: isDark ? const Color(0xFF1E1E28) : Colors.white,
-                        title: Text('Konfirmasi Keluar', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
-                        content: const Text('Apakah Anda yakin ingin keluar dari akun Pelanggan?', style: TextStyle(color: Colors.grey)),
+                        backgroundColor: isDark
+                            ? const Color(0xFF1E1E28)
+                            : Colors.white,
+                        title: Text(
+                          'Konfirmasi Keluar',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        content: const Text(
+                          'Apakah Anda yakin ingin keluar dari akun Pelanggan?',
+                          style: TextStyle(color: Colors.grey),
+                        ),
                         actions: [
-                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('Batal'),
+                          ),
                           ElevatedButton(
-                            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.redAccent,
+                            ),
                             onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Keluar', style: TextStyle(color: Colors.white)),
+                            child: const Text(
+                              'Keluar',
+                              style: TextStyle(color: Colors.white),
+                            ),
                           ),
                         ],
                       ),
@@ -988,10 +1759,13 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     required VoidCallback onTap,
   }) {
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1E28) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
+        border: Border.all(
+          color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -1002,7 +1776,14 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             children: [
               Icon(icon, size: 36, color: color),
               const SizedBox(height: 8),
-              Text(title, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 13)),
+              Text(
+                title,
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
             ],
           ),
         ),
@@ -1010,32 +1791,38 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     );
   }
 
-  Widget _buildFeaturedPlacesSection(String category, bool isDark) {
+  Widget _buildFeaturedPlacesSection(bool isDark) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: _dataService.streamActivePlaces(),
       builder: (context, snapshot) {
-        var docs = snapshot.data?.docs ?? [];
-        docs = docs.where((doc) {
-          final cat = (doc.data()['category'] ?? '').toString().toLowerCase();
-          return cat == category.toLowerCase();
-        }).toList();
+        if (snapshot.hasError) {
+          return const Text(
+            'Gagal memuat daftar usaha.',
+            style: TextStyle(color: Colors.grey),
+          );
+        }
+        final docs = snapshot.data?.docs ?? [];
 
         if (docs.isEmpty) {
-          return Text(
-            category == 'studio' ? 'Belum ada studio tersimpan.' : 'Belum ada toko tersimpan.',
-            style: const TextStyle(color: Colors.grey),
+          return const Text(
+            'Belum ada usaha yang ditampilkan.',
+            style: TextStyle(color: Colors.grey),
           );
         }
 
-        final isStudio = category == 'studio';
-
         return Column(
-          children: docs.take(2).map((doc) {
+          children: docs.take(4).map((doc) {
             final data = doc.data();
+            final category = data['category'];
+            final imageData = (data['imageBase64'] ?? '').toString();
+            final imageUrl = (data['imageUrl'] ?? '').toString();
 
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
-              decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E28) : Colors.white, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E1E28) : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: InkWell(
                 onTap: () => _showDetailModal(data, isDark),
                 borderRadius: BorderRadius.circular(12),
@@ -1044,21 +1831,59 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: isStudio ? Colors.deepPurple.shade800 : Colors.orange.shade800,
-                        child: Icon(isStudio ? Icons.surround_sound : Icons.store, color: Colors.white, size: 22),
+                      _buildPlaceImage(
+                        imageData,
+                        imageUrl: imageUrl,
+                        width: 48,
+                        height: 48,
+                        fallbackIcon: businessCategoryIcon(category),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(data['name'] ?? '', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold, fontSize: 14), maxLines: 2, overflow: TextOverflow.ellipsis),
+                            Text(
+                              data['name'] ?? '',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : Colors.black87,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             const SizedBox(height: 2),
-                            Text(data['address'] ?? '', style: const TextStyle(color: Colors.grey, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(
+                              displayBusinessCategory(category),
+                              style: const TextStyle(
+                                color: Colors.deepPurpleAccent,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              data['address'] ?? '',
+                              style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 11,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             const SizedBox(height: 4),
-                            Text(data['priceRange'] ?? '', style: TextStyle(color: isDark ? Colors.greenAccent : Colors.green.shade700, fontSize: 12, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(
+                              data['priceRange'] ?? '',
+                              style: TextStyle(
+                                color: isDark
+                                    ? Colors.greenAccent
+                                    : Colors.green.shade700,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ],
                         ),
                       ),

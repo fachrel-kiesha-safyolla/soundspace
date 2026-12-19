@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../main.dart';
 import '../auth/auth_screen.dart';
 
@@ -26,12 +27,10 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     // Animasi Pop-Up Logo dari Kecil ke Besar (Scale 0.0 -> 1.0)
-    _logoScaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.elasticOut,
-      ),
-    );
+    _logoScaleAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
 
     // Animasi Kemunculan Teks & Konten (Fade in)
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -53,9 +52,7 @@ class _SplashScreenState extends State<SplashScreen>
   void _navigateToAuth(String role) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => AuthScreen(initialRole: role),
-      ),
+      MaterialPageRoute(builder: (context) => AuthScreen(initialRole: role)),
     );
   }
 
@@ -64,7 +61,9 @@ class _SplashScreenState extends State<SplashScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121218) : const Color(0xFFF4F5FA),
+      backgroundColor: isDark
+          ? const Color(0xFF121218)
+          : const Color(0xFFF4F5FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -84,7 +83,9 @@ class _SplashScreenState extends State<SplashScreen>
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            child: _step == 1 ? _buildStep1Intro(isDark) : _buildStep2ChooseRole(isDark),
+            child: _step == 1
+                ? _buildStep1Intro(isDark)
+                : _buildStep2ChooseRole(isDark),
           ),
         ),
       ),
@@ -104,10 +105,7 @@ class _SplashScreenState extends State<SplashScreen>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
-                colors: [
-                  Colors.deepPurple.shade600,
-                  Colors.indigo.shade800,
-                ],
+                colors: [Colors.deepPurple.shade600, Colors.indigo.shade800],
               ),
               boxShadow: [
                 BoxShadow(
@@ -141,8 +139,10 @@ class _SplashScreenState extends State<SplashScreen>
               ),
               const SizedBox(height: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.deepPurple.shade900.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
@@ -151,8 +151,11 @@ class _SplashScreenState extends State<SplashScreen>
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.location_on,
-                        size: 14, color: Colors.deepPurpleAccent),
+                    Icon(
+                      Icons.location_on,
+                      size: 14,
+                      color: Colors.deepPurpleAccent,
+                    ),
                     SizedBox(width: 4),
                     Text(
                       'Khusus Wilayah Balikpapan',
@@ -174,7 +177,8 @@ class _SplashScreenState extends State<SplashScreen>
                   color: isDark ? const Color(0xFF1E1E28) : Colors.white,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
+                    color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
+                  ),
                   boxShadow: [
                     if (!isDark)
                       BoxShadow(
@@ -186,8 +190,11 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 child: Column(
                   children: [
-                    const Icon(Icons.info_outline_rounded,
-                        color: Colors.deepPurpleAccent, size: 28),
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      color: Colors.deepPurpleAccent,
+                      size: 28,
+                    ),
                     const SizedBox(height: 10),
                     Text(
                       'Tentang Aplikasi SoundSpace',
@@ -199,10 +206,12 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Aplikasi Pencarian & Pengelolaan Studio Musik dan Toko Alat Musik terpadu khusus di kota Balikpapan. Menghubungkan pelanggan dengan tempat musik terbaik secara cepat dan akurat.',
+                      'Aplikasi pencarian dan pengelolaan berbagai tempat usaha di Balikpapan. Temukan usaha di sekitar Anda dan hubungkan pelanggan dengan pemilik usaha secara cepat dan mudah.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                        color: isDark
+                            ? Colors.grey.shade300
+                            : Colors.grey.shade700,
                         fontSize: 13,
                         height: 1.4,
                       ),
@@ -261,16 +270,19 @@ class _SplashScreenState extends State<SplashScreen>
         Row(
           children: [
             IconButton(
-              icon: Icon(Icons.arrow_back_rounded,
-                  color: isDark ? Colors.white : Colors.black87),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
               onPressed: () => setState(() => _step = 1),
             ),
             Text(
               'Pilih Jenis Penggunaan',
               style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold),
+                color: isDark ? Colors.white : Colors.black87,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
@@ -288,8 +300,9 @@ class _SplashScreenState extends State<SplashScreen>
         Text(
           'Pilih salah satu sesuai kebutuhan Anda di Balikpapan',
           style: TextStyle(
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-              fontSize: 13),
+            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+            fontSize: 13,
+          ),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
@@ -298,12 +311,11 @@ class _SplashScreenState extends State<SplashScreen>
         _buildRoleOptionCard(
           isDark: isDark,
           title: 'PELANGGAN',
-          subtitle: 'Untuk Pencari Studio Musik & Pembeli Alat Musik',
+          subtitle: 'Untuk mencari berbagai tempat dan layanan usaha',
           icon: Icons.person_rounded,
           color: Colors.deepPurpleAccent,
           buttonColor: Colors.deepPurple.shade600,
-          petunjuk:
-              'Cari tempat, lihat detail (nama, fasilitas, lokasi, harga, kontak), serta beri rating & ulasan.',
+          petunjuk: 'Cari berbagai usaha, lihat detail (lokasi, harga, kontak), serta beri rating & ulasan.',
           onTap: () => _navigateToAuth('user'),
         ),
 
@@ -313,12 +325,11 @@ class _SplashScreenState extends State<SplashScreen>
         _buildRoleOptionCard(
           isDark: isDark,
           title: 'PENGUSAHA',
-          subtitle: 'Untuk Pemilik Studio Musik & Toko Alat Musik',
+          subtitle: 'Untuk pemilik berbagai jenis usaha',
           icon: Icons.storefront_rounded,
           color: Colors.deepPurpleAccent,
           buttonColor: Colors.deepPurple.shade600,
-          petunjuk:
-              'Kelola tempat usaha sendiri, atur status tampil (buka/tutup), serta pantau & balas ulasan pelanggan.',
+          petunjuk: 'Kelola tempat usaha sendiri, atur status tampil (buka/tutup), serta pantau & balas ulasan pelanggan.',
           onTap: () => _navigateToAuth('admin'),
         ),
       ],
@@ -341,14 +352,13 @@ class _SplashScreenState extends State<SplashScreen>
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1E28) : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-            color: color.withValues(alpha: 0.5), width: 1.5),
+        border: Border.all(color: color.withValues(alpha: 0.5), width: 1.5),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
             blurRadius: 10,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: Column(
@@ -380,8 +390,11 @@ class _SplashScreenState extends State<SplashScreen>
                     Text(
                       subtitle,
                       style: TextStyle(
-                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                          fontSize: 11),
+                        color: isDark
+                            ? Colors.grey.shade400
+                            : Colors.grey.shade600,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),

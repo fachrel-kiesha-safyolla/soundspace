@@ -1,17 +1,20 @@
-# soundspace
+# SoundSpace
 
-A new Flutter project.
+SoundSpace membantu pelanggan menemukan tempat usaha di Balikpapan dan membantu pengusaha mengelola profil usahanya.
 
-## Getting Started
+Pengusaha dapat mendaftarkan berbagai jenis usaha dengan memilih kategori dari daftar, seperti studio musik, toko alat musik, kuliner, salon, bengkel, atau layanan lainnya. Pelanggan dapat menelusuri semua usaha, mencari berdasarkan nama, kategori, alamat, atau deskripsi, lalu menyaring daftar berdasarkan kategori. Data kategori lama `studio` dan `toko` tetap ditampilkan sebagai Studio Musik dan Toko Alat Musik.
 
-This project is a starting point for a Flutter application.
+Saat mendaftarkan atau mengubah usaha, kategori dipilih dari daftar yang tersedia dan alamat dipetakan menjadi koordinat. Pelanggan dapat memberi izin lokasi HP untuk mengurutkan usaha dari yang terdekat; fitur ini tidak memerlukan Google Maps API.
 
-A few resources to get you started if this is your first Flutter project:
+Saat pertama kali masuk, akun pengusaha berkode `sound1` mendapat enam daftar usaha contoh yang bisa diedit.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Pengusaha dapat memilih foto usaha dari galeri. Foto dikompres dan disimpan sebagai data gambar pada dokumen Firestore (maksimal 600 KB sebelum encoding), sehingga tidak memerlukan Firebase Storage atau paket Blaze khusus untuk foto. Penggunaan tetap mengikuti kuota gratis Firestore dan batas ukuran dokumen Firestore.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Menjalankan aplikasi
+
+Pastikan Flutter tersedia dan konfigurasi Firebase untuk aplikasi telah disiapkan, lalu jalankan:
+
+```shell
+flutter pub get
+flutter run
+```
